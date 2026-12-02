@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Seg, useBreit } from '../ui.jsx';
 import { TerminSheet } from './Arbeit.jsx';
+import { ProtokollBereich } from './Protokolle.jsx';
 import { addDays, mondayOf, shortLabel, hm, expand, WD, WDL, weekday, diffDays } from '../lib/dates.js';
 
 // Arbeitsbereich, Teil 2: Stundenplan, Fristen mit Vorlauf-To-dos, Besprechungsprotokolle.
@@ -423,117 +424,10 @@ function FristSheet({ ctx, x, onClose }) {
   );
 }
 
-/* ---------- Protokolle ---------- */
-
-// Aufgaben im Text erkennen: Zeilen mit „- [ ]“, „TODO“, „→“ oder „@ich“
-const AUFGABE = /^\s*(?:[-*•]\s*\[\s?\]\s*|todo:?\s+|→\s*|->\s*|@ich:?\s+)(.+)$/i;
-export const aufgabenAus = (text) => String(text || '').split('\n').map((z) => z.match(AUFGABE)?.[1]?.trim()).filter(Boolean);
-
-function ProtokollListe({ ctx }) {
-  const [offen, setOffen] = useState(null);
-  const [suche, setSuche] = useState('');
-  const rows = [...ctx.data.workProtokolle.rows].sort((a, b) => b.datum.localeCompare(a.datum) || b.created_at.localeCompare(a.created_at));
-  const q = suche.trim().toLowerCase();
-  const list = q ? rows.filter((p) => `${p.titel} ${p.teilnehmer || ''} ${p.text}`.toLowerCase().includes(q)) : rows;
-  return (
-    <>
-      <section className="card tight">
-        <div className="card-head" style={{ padding: '10px 0 6px' }}>
-          <div className="card-title">Besprechungen</div>
-          <button className="icon-btn" aria-label="Neues Protokoll" onClick={() => setOffen({})}><Icon name="plus" size={18} /></button>
-        </div>
-        {rows.length > 4 && <input className="input" style={{ marginBottom: 6 }} value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Suchen …" aria-label="Protokolle durchsuchen" />}
-        {rows.length === 0 && <div className="empty" style={{ padding: '8px 0 12px' }}>Noch keine Protokolle.</div>}
-        {list.map((p) => {
-          const auf = aufgabenAus(p.text).length;
-          const angelegt = ctx.data.workTodos.rows.filter((t) => t.protokoll_id === p.id);
-          return (
-            <button key={p.id} className="row" onClick={() => setOffen(p)}>
-              <span className="time" style={{ width: 52 }}>{shortLabel(p.datum).split(' ')[1]}</span>
-              <span className="row-main">
-                <span className="row-title">{p.titel}</span>
-                <span className="small">{[p.teilnehmer, auf && `${angelegt.filter((t) => t.done_at).length}/${auf} Aufgaben erledigt`].filter(Boolean).join(' · ') || (p.text.split('\n')[0] || '').slice(0, 80)}</span>
-              </span>
-            </button>
-          );
-        })}
-        <div style={{ height: 6 }} />
-      </section>
-      {offen && <ProtokollSheet ctx={ctx} p={offen} onClose={() => setOffen(null)} />}
-    </>
-  );
-}
-
-function ProtokollSheet({ ctx, p, onClose }) {
-  const neu = !p.id;
-  const [id, setId] = useState(p.id ?? null);
-  const [f, setF] = useState({ titel: p.titel ?? '', datum: p.datum ?? ctx.day, teilnehmer: p.teilnehmer ?? '', text: p.text ?? '' });
-  const set = (v) => setF((x) => ({ ...x, ...v }));
-  const titelVorschlag = [...new Set(ctx.data.workProtokolle.rows.map((r) => r.titel))].slice(0, 6);
-  const aufgaben = aufgabenAus(f.text);
-  const angelegt = ctx.data.workTodos.rows.filter((t) => id && t.protokoll_id === id);
-  const fehlend = aufgaben.filter((a) => !angelegt.some((t) => t.title === a.slice(0, 160)));
-  const ok = f.titel.trim();
-  const sichern = async () => {
-    const row = { titel: f.titel.trim().slice(0, 160), datum: f.datum || ctx.day, teilnehmer: f.teilnehmer.trim() || null, text: f.text, updated_at: new Date().toISOString() };
-    const res = id
-      ? await run(supabase.from('work_protokolle').update(row).eq('id', id).select('id').single(), ctx.fail)
-      : await run(supabase.from('work_protokolle').insert({ ...row, owner: ctx.me.id }).select('id').single(), ctx.fail);
-    if (res) { setId(res.id); ctx.data.workProtokolle.reload(); }
-    return res?.id;
-  };
-  const speichern = async () => { if (ok && await sichern()) { ctx.say('Protokoll gespeichert'); onClose(); } };
-  const todosAnlegen = async () => {
-    if (!ok) return;
-    const pid = await sichern();
-    if (!pid) return;
-    const rows = fehlend.map((a) => ({ owner: ctx.me.id, title: a.slice(0, 160), note: `Aus: ${f.titel.trim()} (${shortLabel(f.datum)})`, protokoll_id: pid }));
-    if (await run(supabase.from('work_todos').insert(rows), ctx.fail)) { ctx.data.workTodos.reload(); ctx.say(`${rows.length} To-do${rows.length === 1 ? '' : 's'} angelegt`); }
-  };
-  const einfuegen = (s) => set({ text: f.text + (f.text && !f.text.endsWith('\n') ? '\n' : '') + s });
-  const loesch = async () => {
-    if (!window.confirm(`Protokoll „${p.titel}“ löschen? Angelegte To-dos bleiben.`)) return;
-    if (await run(supabase.from('work_protokolle').delete().eq('id', id), ctx.fail)) { ctx.data.workProtokolle.reload(); ctx.say('Protokoll gelöscht'); onClose(); }
-  };
-  return (
-    <Sheet title={neu && !id ? 'Neues Protokoll' : f.titel || 'Protokoll'} onClose={onClose}
-      actions={<>
-        <button className="btn" disabled={!ok} onClick={speichern}>Speichern</button>
-        {fehlend.length > 0 && <button className="btn ghost" disabled={!ok} onClick={todosAnlegen}>{fehlend.length} Aufgabe{fehlend.length === 1 ? '' : 'n'} als To-do anlegen</button>}
-        {id && <button className="ein-del" onClick={loesch}><Icon name="trash" size={16} />Löschen</button>}
-      </>}>
-      <label className="field"><span>Besprechung</span>
-        {neu && titelVorschlag.length > 0 && <div className="chips" style={{ marginBottom: 8 }}>{titelVorschlag.map((t) => <button key={t} type="button" className={`chip${f.titel === t ? ' on' : ''}`} onClick={() => set({ titel: t })}>{t}</button>)}</div>}
-        <input className="input" value={f.titel} onChange={(e) => set({ titel: e.target.value })} maxLength={160} autoFocus={neu && !titelVorschlag.length} placeholder="z. B. Jahrgangsteam 6" />
-      </label>
-      <div className="two">
-        <label className="field"><span>Datum</span><input className="input" type="date" value={f.datum} onChange={(e) => set({ datum: e.target.value })} /></label>
-        <label className="field"><span>Wer war da?</span><input className="input" value={f.teilnehmer} onChange={(e) => set({ teilnehmer: e.target.value })} maxLength={300} placeholder="Kürzel" /></label>
-      </div>
-      <label className="field"><span>Notizen</span>
-        <textarea className="input prot-text" rows={10} value={f.text} onChange={(e) => set({ text: e.target.value })} maxLength={20000} placeholder={'Stichpunkte …\n→ Aufgabe für mich (wird To-do)\n- [ ] auch so geht’s'} />
-      </label>
-      <div className="chips">
-        <button type="button" className="chip" onClick={() => einfuegen('→ ')}>→ Aufgabe</button>
-        <button type="button" className="chip" onClick={() => einfuegen('Beschluss: ')}>Beschluss</button>
-        <button type="button" className="chip" onClick={() => einfuegen('Offen: ')}>Offene Frage</button>
-      </div>
-      {(aufgaben.length > 0 || angelegt.length > 0) && (
-        <div className="field" style={{ marginTop: 10 }}><span>Aufgaben</span>
-          {aufgaben.map((a) => {
-            const t = angelegt.find((x) => x.title === a.slice(0, 160));
-            return <div key={a} className="small ar-zeile">{t ? (t.done_at ? '✅' : '☑️ To-do') : '○ noch nicht angelegt'} · {a}</div>;
-          })}
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
 // Seite „Orga“: Fristen und Protokolle
 export function OrgaSeite({ ctx }) {
   const breit = useBreit(1100);
-  if (breit) return <div className="orga3"><div><FristenListe ctx={ctx} /></div><div><TeamSeite ctx={ctx} /></div><div><ProtokollListe ctx={ctx} /></div></div>;
+  if (breit) return <div className="orga3"><div><FristenListe ctx={ctx} /></div><div><TeamSeite ctx={ctx} /></div><div><ProtokollBereich ctx={ctx} /></div></div>;
   return <OrgaSchmal ctx={ctx} />;
 }
 function OrgaSchmal({ ctx }) {
@@ -543,7 +437,7 @@ function OrgaSchmal({ ctx }) {
     <>
       <div className="li-seg"><Seg label="Bereich" value={seg} onPick={pick}
         options={[['fristen', <span key="f" className="seg-txt"><Icon name="clock" size={20} />Fristen</span>, 'Fristen'], ['team', <span key="t" className="seg-txt"><Icon name="users" size={20} />Themen</span>, 'Themen für Teamsitzung und ESL'], ['protokolle', <span key="p" className="seg-txt"><Icon name="pencil" size={20} />Protokolle</span>, 'Protokolle']]} /></div>
-      {seg === 'fristen' ? <FristenListe ctx={ctx} /> : seg === 'team' ? <TeamSeite ctx={ctx} /> : <ProtokollListe ctx={ctx} />}
+      {seg === 'fristen' ? <FristenListe ctx={ctx} /> : seg === 'team' ? <TeamSeite ctx={ctx} /> : <ProtokollBereich ctx={ctx} />}
     </>
   );
 }
@@ -611,18 +505,16 @@ export function TeamThemen({ ctx, ev, datum }) {
   const eigene = themenVon(ctx, ev, datum);
   const offen = offeneThemen(ctx, art);
   const alle = [...eigene, ...offen];
-  const protokoll = async () => {
-    const text = alle.map((t) => `• ${t.text}${t.besprochen_at ? ' ✓' : ''}`).join('\n') + '\n\n';
-    const res = await run(supabase.from('work_protokolle').insert({ owner: ctx.me.id, titel: ev.title.slice(0, 160), datum, text }).select('id').single(), ctx.fail);
-    if (res) { ctx.data.workProtokolle.reload(); ctx.say('Protokoll angelegt – unter Orga → Protokolle'); }
-  };
-  const schon = ctx.data.workProtokolle.rows.some((p) => p.datum === datum && p.titel === ev.title);
+  const vorhanden = ctx.data.workProtokolle.rows.find((p) => (p.termin_id === ev.id && (!p.termin_am || p.termin_am === datum)) || (p.datum === datum && p.titel === ev.title));
+  const protokoll = () => (vorhanden
+    ? ctx.openProtokoll({ p: vorhanden })
+    : ctx.openProtokoll({ neu: { titel: ev.title, datum, art, termin_id: ev.id, termin_am: datum, themen: alle.filter((t) => !t.besprochen_at).map((t) => ({ id: t.id, text: t.text, notiz: t.notiz })) } }));
   return (
     <div className="field"><span>Themen {BESPRECHUNG[art].label} ({alle.filter((t) => !t.besprochen_at).length} offen)</span>
       {alle.length === 0 && <div className="small" style={{ padding: '4px 0' }}>Noch keine Themen gesammelt.</div>}
       {alle.map((t) => <ThemaZeile key={t.id} ctx={ctx} t={t} termin={ev} datum={datum} />)}
       <ThemaEingabe ctx={ctx} art={art} termin={ev} datum={datum} />
-      {alle.length > 0 && !schon && <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={protokoll}><Icon name="pencil" size={16} />Protokoll mit diesen Themen starten</button>}
+      <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={protokoll}><Icon name="pencil" size={16} />{vorhanden ? 'Protokoll öffnen' : alle.length ? 'Protokoll mit diesen Themen starten' : 'Protokoll starten'}</button>
     </div>
   );
 }

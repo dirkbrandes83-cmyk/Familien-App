@@ -464,6 +464,10 @@ export function TerminSheet({ ctx, ev: ev0, datum: datum0, onClose }) {
         ))}</div>
       </div>}
       {f.art && !neu && <TeamThemen ctx={ctx} ev={{ ...ev, besprechung: f.art }} datum={datum} />}
+      {!neu && !stunde && !f.art && (() => {
+        const prot = ctx.data.workProtokolle.rows.find((p) => p.termin_id === ev.id && (!p.termin_am || p.termin_am === datum));
+        return <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => ctx.openProtokoll(prot ? { p: prot } : { neu: { titel: ev.title, datum, art: 'sonst', termin_id: ev.id, termin_am: datum } })}><Icon name="pencil" size={16} />{prot ? 'Protokoll öffnen' : 'Protokoll anlegen'}</button>;
+      })()}
       {!neu && <TerminErinnerungen ctx={ctx} ev={ev} datum={datum} />}
       {neu && (
         <div className="field"><span>Erinnerungen dazu</span>
