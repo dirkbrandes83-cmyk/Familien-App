@@ -7,16 +7,17 @@ import Login, { NewPassword } from './screens/Login.jsx';
 import Heute from './screens/Heute.jsx';
 import Scan from './screens/Scan.jsx';
 import EventSheet from './screens/EventSheet.jsx';
+import Eintragen from './screens/Eintragen.jsx';
 
 const TABS = [
-  ['heute', 'Heute', 'home'],
+  ['heute', 'Heute', 'sun'],
   ['kalender', 'Kalender', 'cal'],
   ['listen', 'Listen', 'todo'],
   ['planen', 'Planen', 'balloon'],
-  ['zuhause', 'Zuhause', 'house'],
+  ['zuhause', 'Zuhause', 'broom'],
 ];
 const ARBEIT_TABS = [
-  ['a-heute', 'Heute', 'home'],
+  ['a-heute', 'Heute', 'sun'],
   ['a-kalender', 'Kalender', 'cal'],
   ['a-aufgaben', 'Aufgaben', 'todo'],
   ['a-wissen', 'Wissen', 'form'],
@@ -57,27 +58,29 @@ const Suche = lazy(() => nachladen(() => import('./screens/Suche.jsx')));
 const Station = lazy(() => nachladen(() => import('./screens/station/Station.jsx')));
 const Laden = () => <div className="empty" style={{ padding: 24 }}>Lädt …</div>;
 
-// „Was ist neu?“ – einmal pro Version und Gerät
-const NEU_VERSION = '2026-12-04';
+// „Was ist neu?“ – einmal pro Version und Gerät, als eine Zeile (aufklappbar)
+const NEU_VERSION = '2026-12-05';
 const NEU = [
-  ['all', '🔍 Suche über alles: Lupe oben antippen'],
-  ['all', '⚡ Schnellerer Start: Bereiche laden erst, wenn du sie öffnest'],
-  ['all', '🙈 Bereiche ausblenden: Mehr › Bereiche ein- und ausblenden'],
-  ['arbeit', '🗂 Arbeit hat jetzt 4 Reiter: Heute, Kalender (mit Stunden), Aufgaben (To-dos, Fristen, Klasse), Wissen (Notizen, Protokolle, Themen)'],
+  ['all', 'Plus jetzt unten rechts – in Daumenhöhe'],
+  ['arbeit', 'Arbeit: eine Zeile genügt – „Elternbrief bis Fr #6b“, „Frist: Noten 18.12.“, „Konferenz Mi 14:30“'],
+  ['all', 'Überfälliges ist rot, Zähler sind dunkel, Orange gehört nur noch Emil'],
+  ['all', 'Planen: Bereiche als Leiste zum Wischen'],
 ];
 function NeuKarte({ arbeitDa }) {
   const [zu, setZu] = useState(() => { try { return localStorage.getItem('neu-gesehen') === NEU_VERSION; } catch { return true; } });
+  const [auf, setAuf] = useState(false);
   if (zu) return null;
   const weg = () => { setZu(true); try { localStorage.setItem('neu-gesehen', NEU_VERSION); } catch { /* egal */ } };
+  const liste = NEU.filter(([f]) => f === 'all' || arbeitDa);
   return (
-    <section className="card tight neu-karte">
-      <div className="card-head" style={{ padding: '10px 0 4px' }}>
-        <div className="card-title">Was ist neu?</div>
-        <button className="icon-btn" aria-label="Hinweis schließen" onClick={weg}><Icon name="x" size={16} /></button>
-      </div>
-      {NEU.filter(([f]) => f === 'all' || arbeitDa).map(([, t]) => <div key={t} className="small ar-zeile">{t}</div>)}
-      <button className="btn ghost small" style={{ margin: '8px 0 10px' }} onClick={weg}>Verstanden</button>
-    </section>
+    <div className="neu-zeile">
+      <button className="neu-text" aria-expanded={auf} onClick={() => setAuf(!auf)}>
+        <b>Neu:</b> {auf ? '' : liste[0][1]}
+        {!auf && liste.length > 1 && <span className="neu-mehr"> +{liste.length - 1}</span>}
+      </button>
+      <button className="neu-x" aria-label="Hinweis schließen" onClick={weg}><Icon name="x" size={16} /></button>
+      {auf && <ul className="neu-liste">{liste.map(([, t]) => <li key={t}>{t}</li>)}</ul>}
+    </div>
   );
 }
 
@@ -223,7 +226,7 @@ function Shell({ me, members }) {
   const openInbox = data.inbox.rows.filter((r) => !r.done_at && (!r.owner || r.owner === me.id)).length;
   const openBuy = data.buy.rows.filter((r) => !r.done).length;
   const toReview = data.events.rows.filter((e) => e.review).length;
-  const titles = { heute: `Hallo ${me.name}`, kalender: 'Kalender', listen: 'Listen', planen: 'Planen', zuhause: 'Zuhause', 'a-heute': 'Arbeit', 'a-kalender': 'Termine', 'a-aufgaben': 'Aufgaben', 'a-wissen': 'Wissen' };
+  const titles = { heute: `Hallo ${me.name}`, kalender: 'Kalender', listen: 'Listen', planen: 'Planen', zuhause: 'Zuhause', 'a-heute': 'Arbeit', 'a-kalender': 'Kalender', 'a-aufgaben': 'Aufgaben', 'a-wissen': 'Wissen' };
   const darfArbeit = !me.kid;
   const arbeit = darfArbeit && modus === 'arbeit';
   const tabs = arbeit ? ARBEIT_TABS : TABS;
@@ -233,13 +236,30 @@ function Shell({ me, members }) {
     setMehr(false); setPlus(false); setTab(m === 'arbeit' ? 'a-heute' : 'heute');
   };
 
+  // Eintragen: Reihenfolge passt sich dem Reiter an (das Naheliegende zuerst)
+  const P = {
+    termin: ['cal', 'Termin', () => ctx.openEvent(null, { start_date: day })],
+    einkauf: ['cart', 'Einkauf', () => ctx.go('listen', 'einkauf')],
+    todo: ['todo', 'To-do', () => ctx.go('listen', 'vereinbaren')],
+    besorgen: ['bag', 'Besorgen', () => ctx.go('listen', 'besorgen')],
+    scan: ['form', 'Elternbrief scannen', () => ctx.openScan()],
+    ics: ['copy', 'Kalender-Datei einfügen', () => setIcs(true)],
+    aemtchen: ['broom', 'Ämtchen', () => ctx.go('zuhause', 'aemtchen')],
+    idee: ['balloon', 'Freizeit-Idee', () => ctx.go('planen', 'wochenende')],
+    geschenk: ['gift', 'Geschenkidee', () => ctx.go('planen', 'geschenke')],
+  };
+  const vorne = aktiv === 'listen' ? [{ einkauf: 'einkauf', besorgen: 'besorgen' }[liSeg] || 'todo'] : aktiv === 'zuhause' ? ['aemtchen'] : aktiv === 'planen' ? (plSeg === 'geschenke' ? ['geschenk'] : ['idee']) : ['termin'];
+  const eintraege = arbeit
+    ? [['cal', 'Termin mit Details', () => setArbeitSheet('termin')], ['todo', 'To-do mit Details', () => setArbeitSheet('todo')], ['pencil', 'Notiz schreiben', () => setNotiz({})], ['copy', 'Kalender-Datei einfügen', () => setIcs(true)]]
+    : [...vorne, ...['termin', 'einkauf', 'todo', 'besorgen', 'scan', 'ics'].filter((k) => !vorne.includes(k))].map((k) => P[k]);
+
   return (
     <div className={`app${arbeit ? ' modus-arbeit' : ''}`}>
       <header className="head">
         <div className="head-row">
-          <div>
-            <div className="date">{longLabel(day)}</div>
+          <div className="head-titel">
             <h1>{mehr ? 'Mehr' : titles[aktiv]}</h1>
+            <div className="date">{longLabel(day)}</div>
           </div>
           {darfArbeit && !mehr && (
             <div className="modus" role="group" aria-label="Bereich wählen">
@@ -248,25 +268,10 @@ function Shell({ me, members }) {
             </div>
           )}
           {!mehr && <button className="icon-btn such-btn" aria-label="Suchen" onClick={() => { setPlus(false); setSuche(true); }}><Icon name="search" size={20} /></button>}
-          {!mehr && (
-            <button className="icon-btn plus-btn" aria-label="Eintragen" aria-expanded={plus} onClick={() => setPlus(!plus)}><Icon name={plus ? 'x' : 'plus'} /></button>
-          )}
-          <button className="me-btn" onClick={() => setMehr(!mehr)} aria-label="Mehr: Einstellungen und Konto" aria-expanded={mehr}>
-            <span className="avatar" style={{ background: me.bg, color: me.color }} aria-hidden="true">{me.name[0]}</span>
-            <Icon name={mehr ? 'x' : 'menu'} />
+          <button className="me-btn" onClick={() => setMehr(!mehr)} aria-label={mehr ? 'Mehr schließen' : 'Mehr: Einstellungen und Konto'} aria-expanded={mehr}>
+            {mehr ? <Icon name="x" /> : <span className="avatar" style={{ background: me.bg, color: me.color }} aria-hidden="true">{me.name[0]}</span>}
           </button>
         </div>
-        {plus && !mehr && (
-          <div className="plus-menu" role="menu">
-            {(arbeit ? [['cal', 'Termin Arbeit', () => setArbeitSheet('termin')], ['todo', 'To-do Arbeit', () => setArbeitSheet('todo')], ['pencil', 'Notiz', () => setNotiz({})], ['copy', 'Kalender-Datei einfügen', () => setIcs(true)]] : [['cal', 'Termin', () => ctx.openEvent(null, { start_date: day })],
-              ['cart', 'Einkauf', () => ctx.go('listen', 'einkauf')],
-              ['todo', 'To-do', () => ctx.go('listen', 'vereinbaren')],
-              ['bag', 'Besorgen', () => ctx.go('listen', 'besorgen')],
-              ['form', 'Elternbrief scannen', () => ctx.openScan()], ['copy', 'Kalender-Datei einfügen', () => setIcs(true)]]).map(([ic, l, fn]) => (
-              <button key={l} role="menuitem" className="plus-item" onClick={() => { setPlus(false); fn(); }}><Icon name={ic} size={18} />{l}</button>
-            ))}
-          </div>
-        )}
       </header>
 
       <main className="main">
@@ -293,6 +298,9 @@ function Shell({ me, members }) {
       {arbeitSheet === 'todo' && <TodoSheet ctx={ctx} t={{}} onClose={() => setArbeitSheet(null)} />}
       {termin && <TerminSheet ctx={ctx} ev={termin.ev} datum={termin.ev.start_date} onClose={() => setTermin(null)} />}
       </Suspense>
+
+      {!mehr && <button className="fab" aria-label="Eintragen" onClick={() => setPlus(true)}><Icon name="plus" size={28} stroke={2.6} /></button>}
+      {plus && <Eintragen ctx={ctx} arbeit={arbeit} eintraege={eintraege} onClose={() => setPlus(false)} />}
 
       <nav className="tabs" aria-label="Bereiche">
         <div className="tabs-inner">

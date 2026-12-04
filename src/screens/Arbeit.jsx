@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Swipe } from '../ui.jsx';
-import { StundenplanSeite, UnterrichtHeute, FristenHeute, TeamThemen, besprechungVon, themenVon, istStunde, offeneZahl, BESPRECHUNG, KursNotizen, UntisAenderungen, untisName, untisNamen } from './ArbeitOrga.jsx';
+import { StundenplanSeite, UnterrichtHeute, TagesLeiste, FristenHeute, TeamThemen, besprechungVon, themenVon, istStunde, offeneZahl, BESPRECHUNG, KursNotizen, UntisAenderungen, untisName, untisNamen } from './ArbeitOrga.jsx';
 import { FarbWahl, ABO_FARBEN } from './common.jsx';
 import { RuecklaufHeute } from './Klasse.jsx';
-import { addDays, mondayOf, parse, shortLabel, longLabel, hm, expand, WD, weekday, MONTHS } from '../lib/dates.js';
+import { restText, dringlich, stichtag, nachStichtag } from '../lib/arbeit.js';
+import { diffDays, addDays, mondayOf, parse, shortLabel, longLabel, hm, expand, WD, weekday, MONTHS } from '../lib/dates.js';
 import { Seg, useBreit } from '../ui.jsx';
 
 // Arbeitsbereich: private To-dos und Termine (nur ich sehe sie).
@@ -54,8 +55,59 @@ export function ArbeitHeuteSeite({ ctx }) {
   const farbe = (ev) => aboFarbeArbeit(ctx, ev);
   const occ = termineIm(ctx, ctx.day, ctx.day);
   const woche = termineIm(ctx, addDays(ctx.day, 1), addDays(ctx.day, 6));
-  const faellig = ctx.data.workTodos.rows.filter((t) => !t.done_at && ((t.am && t.am <= ctx.day) || (t.due && t.due <= addDays(ctx.day, 1))));
+  const faellig = ctx.data.workTodos.rows.filter((t) => !t.done_at && ((t.am && t.am <= ctx.day) || (t.due && t.due <= addDays(ctx.day, 1)))).sort(nachStichtag);
   const privat = expand(ctx.data.events.rows.filter((e) => e.src !== 'arbeit' && ((e.who || []).includes(ctx.me.id) || (e.who || []).includes('all') || e.bring_by === ctx.me.name || e.pick_by === ctx.me.name)), ctx.day, ctx.day);
+  const faelligKarte = (
+    <section className="card tight">
+      <div className="h-label" style={{ padding: '12px 0 4px' }}>Fällig</div>
+      {faellig.length === 0 && <div className="empty" style={{ padding: '6px 0 12px' }}>Nichts fällig.</div>}
+      {faellig.map((t) => (
+        <div key={t.id} className="row">
+          <button className="row-check" aria-label={`${t.title} erledigt`} onClick={() => abhakenArbeit(ctx, t)}><Check on={false} /></button>
+          <button className="row-open" onClick={() => setTodo(t)}><span className="row-main"><span className="row-title">{t.title}</span>{t.kategorie && <span className="small">{t.kategorie}</span>}</span></button>
+          <RestPille ctx={ctx} t={t} />
+        </div>
+      ))}
+    </section>
+  );
+  const ruecklauf = <RuecklaufHeute ctx={ctx} onOpen={() => { try { sessionStorage.setItem('aufgaben-seg', 'klasse'); } catch { /* egal */ } ctx.go('a-aufgaben'); }} />;
+  const naechste = woche.length > 0 && (
+    <section className="card tight">
+      <div className="h-label" style={{ padding: '12px 0 4px' }}>Nächste Tage</div>
+      {woche.slice(0, breit ? 12 : 6).map((o) => <div key={o.ev.id + o.date} className="small ar-zeile" style={farbe(o.ev) ? { borderLeft: `3px solid ${farbe(o.ev)}`, paddingLeft: 6 } : undefined}><b>{shortLabel(o.date)} {o.ev.all_day ? '' : hm(o.ev.from_time)}</b> {o.ev.title}</div>)}
+      <div style={{ height: 8 }} />
+    </section>
+  );
+  const privatKarte = privat.length > 0 && (
+    <section className="card tight ar-privat">
+      <div className="h-label" style={{ padding: '12px 0 4px' }}>Privat heute</div>
+      {privat.map((o) => <div key={o.ev.id} className="small ar-zeile"><b>{o.ev.all_day ? 'ganzt.' : hm(o.ev.from_time)}</b> {o.ev.title}</div>)}
+      <div style={{ height: 8 }} />
+    </section>
+  );
+  const sheets = <>
+    {todo && <TodoSheet ctx={ctx} t={todo} onClose={() => setTodo(null)} />}
+    {termin && <TerminSheet ctx={ctx} ev={termin.ev} datum={termin.date} onClose={() => setTermin(null)} />}
+  </>;
+  // iPad: links der Tag als Zeitleiste, rechts was zu erledigen ist
+  if (breit) {
+    return (
+      <div className="ar-zeitplan">
+        <div className="ar-col">
+          <UntisAenderungen ctx={ctx} />
+          <TagesLeiste ctx={ctx} termine={occ} onTermin={setTermin} />
+          {privatKarte}
+        </div>
+        <div className="ar-col">
+          {faelligKarte}
+          <FristenHeute ctx={ctx} />
+          {ruecklauf}
+          {naechste}
+        </div>
+        {sheets}
+      </div>
+    );
+  }
   return (
     <div className="ar-dash">
       <div className="ar-col">
@@ -68,39 +120,25 @@ export function ArbeitHeuteSeite({ ctx }) {
       </section>
       </div>
       <div className="ar-col">
-      <section className="card tight">
-        <div className="h-label" style={{ padding: '12px 0 4px' }}>Fällig</div>
-        {faellig.length === 0 && <div className="empty" style={{ padding: '6px 0 12px' }}>Nichts fällig.</div>}
-        {faellig.map((t) => (
-          <div key={t.id} className="row">
-            <button className="row-check" aria-label={`${t.title} erledigt`} onClick={() => abhakenArbeit(ctx, t)}><Check on={false} /></button>
-            <button className="row-open" onClick={() => setTodo(t)}><span className="row-main"><span className="row-title">{t.title}</span>{(t.due || t.kategorie) && <span className="small">{[t.kategorie, t.due && `bis ${shortLabel(t.due)}`].filter(Boolean).join(' · ')}</span>}</span></button>
-          </div>
-        ))}
-      </section>
+      {faelligKarte}
       <FristenHeute ctx={ctx} />
-      <RuecklaufHeute ctx={ctx} onOpen={() => { try { sessionStorage.setItem('aufgaben-seg', 'klasse'); } catch { /* egal */ } ctx.go('a-aufgaben'); }} />
+      {ruecklauf}
       </div>
       <div className="ar-col">
-      {woche.length > 0 && (
-        <section className="card tight">
-          <div className="h-label" style={{ padding: '12px 0 4px' }}>Nächste Tage</div>
-          {woche.slice(0, breit ? 12 : 6).map((o) => <div key={o.ev.id + o.date} className="small ar-zeile" style={farbe(o.ev) ? { borderLeft: `3px solid ${farbe(o.ev)}`, paddingLeft: 6 } : undefined}><b>{shortLabel(o.date)} {o.ev.all_day ? '' : hm(o.ev.from_time)}</b> {o.ev.title}</div>)}
-          <div style={{ height: 8 }} />
-        </section>
-      )}
-      {privat.length > 0 && (
-        <section className="card tight ar-privat">
-          <div className="h-label" style={{ padding: '12px 0 4px' }}>Privat heute</div>
-          {privat.map((o) => <div key={o.ev.id} className="small ar-zeile"><b>{o.ev.all_day ? 'ganzt.' : hm(o.ev.from_time)}</b> {o.ev.title}</div>)}
-          <div style={{ height: 8 }} />
-        </section>
-      )}
+      {naechste}
+      {privatKarte}
       </div>
-      {todo && <TodoSheet ctx={ctx} t={todo} onClose={() => setTodo(null)} />}
-      {termin && <TerminSheet ctx={ctx} ev={termin.ev} datum={termin.date} onClose={() => setTermin(null)} />}
+      {sheets}
     </div>
   );
+}
+
+// Einheitliche Restzeit-Pille wie bei Fristen (rot = überfällig/heute)
+function RestPille({ ctx, t }) {
+  const d = stichtag(t);
+  if (!d) return null;
+  const tage = diffDays(ctx.day, d);
+  return <span className={`frist-rest ${dringlich(tage, 7)}`}>{restText(tage)}</span>;
 }
 
 // Kategorien der Arbeits-To-dos (aus den vorhandenen Einträgen, alphabetisch)
@@ -111,7 +149,7 @@ function ArbeitTodos({ ctx }) {
   const [filter, setFilter] = useState('alle');
   const todos = ctx.data.workTodos.rows;
   const kats = kategorienVon(todos);
-  const offen = todos.filter((t) => !t.done_at).sort((a, b) => String(a.am || a.due || '9999').localeCompare(String(b.am || b.due || '9999')) || a.created_at.localeCompare(b.created_at));
+  const offen = todos.filter((t) => !t.done_at).sort(nachStichtag);
   const abhaken = (t) => abhakenArbeit(ctx, t);
   const zeigen = filter === 'alle' ? offen : offen.filter((t) => (t.kategorie || '') === (filter === 'ohne' ? '' : filter));
   // Gruppen: bei „Alle“ nach Kategorie, Einträge ohne Kategorie zum Schluss
@@ -119,7 +157,6 @@ function ArbeitTodos({ ctx }) {
     ? [...kats.map((k) => [k, zeigen.filter((t) => t.kategorie === k)]), ['', zeigen.filter((t) => !t.kategorie)]].filter(([, l]) => l.length)
     : [[filter === 'ohne' ? '' : filter, zeigen]];
   const Zeile = (t) => {
-    const faellig = (t.due && t.due <= ctx.day) || (t.am && t.am <= ctx.day);
     return (
       <Swipe key={t.id} onRight={() => abhaken(t)} onLeft={() => loeschen(ctx, t)}>
         <div className="row">
@@ -127,9 +164,10 @@ function ArbeitTodos({ ctx }) {
           <button className="row-open" onClick={() => setTodo(t)}>
             <span className="row-main">
               <span className="row-title">{t.title}</span>
-              {(t.am || t.due || t.note) && <span className="small">{[t.am && `${shortLabel(t.am)}${t.um ? ` ${hm(t.um)}` : ''}`, t.due && <b key="d" style={{ color: faellig ? '#B45309' : undefined }}>bis {shortLabel(t.due)}</b>, t.note].filter(Boolean).reduce((acc, x, i) => (i ? [...acc, ' · ', x] : [x]), [])}</span>}
+              {(t.am || t.due || t.note) && <span className="small">{[t.am && `${shortLabel(t.am)}${t.um ? ` ${hm(t.um)}` : ''}`, t.due && `bis ${shortLabel(t.due)}`, t.note].filter(Boolean).join(' · ')}</span>}
             </span>
           </button>
+          <RestPille ctx={ctx} t={t} />
         </div>
       </Swipe>
     );
@@ -146,7 +184,6 @@ function ArbeitTodos({ ctx }) {
       <section className="card tight">
         <div className="card-head" style={{ padding: '10px 0 6px' }}>
           <div className="card-title">{filter === 'alle' ? 'To-dos Arbeit' : filter === 'ohne' ? 'Ohne Kategorie' : filter}</div>
-          <button className="icon-btn" aria-label="Neues Arbeits-To-do" onClick={() => setTodo({ kategorie: filter !== 'alle' && filter !== 'ohne' ? filter : null })}><Icon name="plus" size={18} /></button>
         </div>
         {zeigen.length === 0 && <div className="empty" style={{ padding: '8px 0' }}>Nichts offen.</div>}
         <div className="ar-gruppen">
@@ -234,7 +271,7 @@ function ArbeitMonat({ ctx }) {
                   {fristTage.has(d) && <span className="mev"><i><b style={{ background: '#B91C1C' }} /></i>Frist</span>}
                   {list.slice(0, 4).map((o) => <span key={o.ev.id} className={`mev${o.ev.end_date && o.date !== o.ev.start_date && weekday(o.date) !== 0 ? ' weiter' : ''}`}><i><b style={{ background: aboFarbeArbeit(ctx, o.ev) || '#4338CA' }} /></i>{o.ev.title}</span>)}
                   {list.length > 4 && <span className="mev more">+{list.length - 4}</span>}
-                  {todoTage.has(d) && <span className="mev todo"><i><b style={{ background: '#B45309' }} /></i>To-do</span>}
+                  {todoTage.has(d) && <span className="mev todo"><i><b style={{ background: 'var(--warn)' }} /></i>To-do</span>}
                 </span>
               </button>
             );

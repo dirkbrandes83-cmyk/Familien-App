@@ -291,7 +291,6 @@ function FamilieHeute({ ctx, now, short, skip }) {
     <section className="card h-sec" aria-labelledby="h-familie">
       <div className="h-head">
         <div className="h-label" id="h-familie">{skip.size ? 'Außerdem heute' : 'Familie heute'}</div>
-        <button className="icon-btn" aria-label="Neuer Termin" onClick={() => ctx.openEvent(null, { start_date: ctx.day })}><Icon name="plus" size={18} /></button>
       </div>
       {shown.length === 0 && <div className="empty">{rows.length ? 'Für heute ist alles vorbei.' : skip.size ? 'Sonst nichts heute.' : 'Heute nichts geplant.'}</div>}
       {shown.map((r) => r.a ? (
@@ -319,7 +318,7 @@ function FamilieHeute({ ctx, now, short, skip }) {
       <button className="h-tomorrow" onClick={() => ctx.go('kalender')}>
         <b>Morgen:</b>{' '}
         {special.length === 0 && rest === 0 ? 'nichts geplant' : [
-          ...special.map((o) => `${o.ev.kind === 'geburtstag' ? 'Geburtstag:' : o.ev.kind === 'test' ? 'Test:' : hm(o.ev.from_time)} ${titelAm(o.ev, o.date)}${o.ev.kind === 'test' ? ` (${kidOf(o.ev)})` : ''}`),
+          ...special.map((o) => `${o.ev.kind === 'geburtstag' ? (/geburtstag|wird \d/i.test(titelAm(o.ev, o.date)) ? '🎂' : '🎂 Geburtstag:') : o.ev.kind === 'test' ? 'Test:' : hm(o.ev.from_time)} ${titelAm(o.ev, o.date)}${o.ev.kind === 'test' ? ` (${kidOf(o.ev)})` : ''}`),
           rest > 0 ? `${special.length ? '+ ' : ''}${rest} ${rest === 1 ? 'Termin' : 'Termine'}` : null,
         ].filter(Boolean).join(' · ')}
       </button>

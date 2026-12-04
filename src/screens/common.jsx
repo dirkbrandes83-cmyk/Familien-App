@@ -97,7 +97,7 @@ export function fahrtText(ev) {
 export function BringPick({ ev, big }) {
   if (!ev.bring_by && !ev.pick_by) return null;
   const st = { fontSize: big ? 15 : 12, fontWeight: 600 };
-  const part = (v, verb, offen) => (v === NICHT ? null : v ? `${verb} ${v}` : <span style={{ color: '#B45309' }}>{offen}</span>);
+  const part = (v, verb, offen) => (v === NICHT ? null : v ? `${verb} ${v}` : <span style={{ color: 'var(--warn)' }}>{offen}</span>);
   const a = part(ev.bring_by, 'bringt', 'bringen offen');
   const b = part(ev.pick_by, 'holt', 'abholen offen');
   if (!a && !b) return null;

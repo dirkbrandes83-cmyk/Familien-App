@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Swipe, Sheet, Seg, ChipPick, CatIcon } from '../ui.jsx';
-import { addDays, longLabel, shortLabel, WD } from '../lib/dates.js';
+import { addDays, diffDays, longLabel, shortLabel, WD } from '../lib/dates.js';
 import { packList, packDay, ausgeblendet } from './common.jsx';
 import Einkauf from './Einkauf.jsx';
 import EigeneListen from './EigeneListen.jsx';
@@ -216,7 +216,7 @@ function Vereinbaren({ ctx }) {
   const [filter, setFilter] = useState('alle');
   const [kal, setKal] = useState(null);
   const all = ctx.data.inbox.rows.filter((r) => !r.done_at)
-    .sort((a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999')) || a.created_at.localeCompare(b.created_at));
+    .sort((a, b) => String(a.due || a.am || '9999').localeCompare(String(b.due || b.am || '9999')) || a.created_at.localeCompare(b.created_at));
   const open = filter === 'mir' ? all.filter((r) => (r.owner ?? (r.typ === 'termin' || !r.typ ? 'dirk' : null)) === ctx.me.id) : all;
   const add = async (e) => {
     e.preventDefault();
@@ -265,7 +265,7 @@ function Vereinbaren({ ctx }) {
                     <span className="row-title" style={{ fontWeight: 600 }}>{r.title}</span>
                     <span className="small" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                       {r.am && <b style={{ color: '#0F766E', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon name="cal" size={13} />{amText(r)}</b>}
-                      {r.due && <b style={{ color: soon ? '#B45309' : undefined }}>bis {shortLabel(r.due)}</b>}
+                      {r.due && <b style={{ color: r.due < ctx.day ? 'var(--red)' : soon ? 'var(--warn)' : undefined }}>{r.due < ctx.day ? `${-diffDays(ctx.day, r.due)} T. überfällig` : `bis ${shortLabel(r.due)}`}</b>}
                       {who && <b style={{ color: who.color }}>{who.name}</b>}
                       {owner ? <span>· {owner.id === ctx.me.id ? 'du kümmerst dich' : `${owner.name} kümmert sich`}</span> : typ === 'termin' ? <span>· Dirk plant ein</span> : null}
                       {by && by.id !== ctx.me.id && <span>· von {by.name}</span>}
@@ -351,7 +351,7 @@ function Besorgen({ ctx }) {
               <button className="row-open" onClick={() => setKal({ ...r, _art: 'buy' })} aria-label={`${r.art} bearbeiten`}>
                 <span className="row-main">
                   <span className="row-title">{r.art}{r.size ? ` · Gr. ${r.size}` : ''}</span>
-                  <span className="small">{[r.am ? <b key="am" style={{ color: '#0F766E', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon name="cal" size={13} />{amText(r)}</b> : null, r.due ? <b key="d" style={{ color: r.due <= addDays(ctx.day, 2) ? '#B45309' : undefined }}>bis {shortLabel(r.due)}</b> : null, r.note, by && by.id !== r.for_who ? `von ${by.name}` : null].filter(Boolean).reduce((acc, x, i) => (i ? [...acc, ' · ', x] : [x]), [])}</span>
+                  <span className="small">{[r.am ? <b key="am" style={{ color: '#0F766E', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon name="cal" size={13} />{amText(r)}</b> : null, r.due ? <b key="d" style={{ color: r.due < ctx.day ? 'var(--red)' : r.due <= addDays(ctx.day, 2) ? 'var(--warn)' : undefined }}>{r.due < ctx.day ? `${-diffDays(ctx.day, r.due)} T. überfällig` : `bis ${shortLabel(r.due)}`}</b> : null, r.note, by && by.id !== r.for_who ? `von ${by.name}` : null].filter(Boolean).reduce((acc, x, i) => (i ? [...acc, ' · ', x] : [x]), [])}</span>
                 </span>
                 {w && <span className="pchip" style={{ background: w.bg, color: w.color }}>{w.name}</span>}
               </button>

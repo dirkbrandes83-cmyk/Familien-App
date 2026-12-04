@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Seg, useBreit } from '../ui.jsx';
 import { TerminSheet } from './Arbeit.jsx';
-import { besprechungVon, kursVon, UNTIS_NAMEN, untisName } from '../lib/arbeit.js';
+import { besprechungVon, kursVon, UNTIS_NAMEN, untisName, restText, dringlich } from '../lib/arbeit.js';
 
 export { besprechungVon, kursVon, untisName };
 import { addDays, mondayOf, shortLabel, hm, expand, WD, WDL, weekday, diffDays } from '../lib/dates.js';
@@ -71,6 +71,56 @@ export function UnterrichtHeute({ ctx }) {
         );
       })}
       <div style={{ height: 6 }} />
+      {sheet && (sheet._ev ? <TerminSheet ctx={ctx} ev={sheet._ev} datum={sheet._date} onClose={() => setSheet(null)} /> : <StundeSheet ctx={ctx} s={sheet} datum={ctx.day} onClose={() => setSheet(null)} />)}
+    </section>
+  );
+}
+
+// iPad: der Tag als Zeitleiste – Unterricht und Termine in einer Spalte, Lücken als Freistunden
+const hmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+export function TagesLeiste({ ctx, termine, onTermin }) {
+  const [sheet, setSheet] = useState(null);
+  const min = jetztMin();
+  const ganztags = termine.filter((o) => o.ev.all_day);
+  const punkte = [
+    ...stundenAmDatum(ctx, ctx.day).map((st) => ({ art: 'stunde', von: minuten(st.von), bis: minuten(st.bis), st })),
+    ...termine.filter((o) => !o.ev.all_day && o.ev.from_time).map((o) => { const v = minuten(o.ev.from_time); return { art: 'termin', von: v, bis: o.ev.to_time ? minuten(o.ev.to_time) : v + 60, o }; }),
+  ].sort((a, b) => a.von - b.von);
+  const zeilen = [];
+  punkte.forEach((p, i) => {
+    const vor = punkte.slice(0, i).reduce((m, x) => Math.max(m, x.bis), 0);
+    if (i > 0 && p.von - vor >= 30) zeilen.push({ art: 'frei', von: vor, bis: p.von });
+    zeilen.push(p);
+  });
+  return (
+    <section className="card tight tl-karte">
+      <div className="h-label" style={{ padding: '12px 0 4px' }}>Mein Tag</div>
+      {ganztags.map((o) => <button key={o.ev.id} className="tl-ganz" onClick={() => onTermin(o)}>{o.ev.title}</button>)}
+      {zeilen.length === 0 && <div className="empty" style={{ padding: '6px 0 12px' }}>Kein Unterricht und keine Termine heute.</div>}
+      <div className="tl">
+        {zeilen.map((z) => {
+          const jetzt = z.von <= min && z.bis > min;
+          const vorbei = z.bis <= min;
+          const cls = `tl-zeile ${z.art}${jetzt ? ' jetzt' : ''}${vorbei ? ' vorbei' : ''}`;
+          if (z.art === 'frei') return <div key={`f${z.von}`} className={cls}><span className="tl-zeit">{hmm(z.von)}</span><span className="tl-frei">Frei · {z.bis - z.von} Min. bis {hmm(z.bis)}</span></div>;
+          if (z.art === 'stunde') {
+            const aus = faelltAus(z.st, ctx.day);
+            return (
+              <button key={z.st.id} className={cls} onClick={() => setSheet(z.st)}>
+                <span className="tl-zeit">{hmm(z.von)}</span>
+                <span className="tl-block"><b style={{ textDecoration: aus ? 'line-through' : undefined }}>{z.st.fach}{aus && ' – fällt aus'}</b>{ortVon(z.st) && <span className="small">{ortVon(z.st)} · bis {hmm(z.bis)}</span>}</span>
+              </button>
+            );
+          }
+          return (
+            <button key={z.o.ev.id} className={cls} onClick={() => onTermin(z.o)}>
+              <span className="tl-zeit">{hmm(z.von)}</span>
+              <span className="tl-block"><b>{z.o.ev.title}</b>{z.o.ev.to_time && <span className="small">bis {hm(z.o.ev.to_time)}</span>}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ height: 8 }} />
       {sheet && (sheet._ev ? <TerminSheet ctx={ctx} ev={sheet._ev} datum={sheet._date} onClose={() => setSheet(null)} /> : <StundeSheet ctx={ctx} s={sheet} datum={ctx.day} onClose={() => setSheet(null)} />)}
     </section>
   );
@@ -272,8 +322,6 @@ function StundeSheet({ ctx, s, datum, onClose }) {
 
 /* ---------- Fristen ---------- */
 
-const restText = (tage) => (tage < 0 ? `${-tage} T. drüber` : tage === 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} T.`);
-const dringlich = (tage) => (tage < 0 ? 'rot' : tage <= 3 ? 'rot' : tage <= 14 ? 'gelb' : 'gruen');
 
 // Karte für „Arbeit → Heute“: Fristen der nächsten 3 Wochen
 export function FristenHeute({ ctx, onAlle }) {

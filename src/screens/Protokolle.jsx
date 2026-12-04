@@ -11,7 +11,7 @@ import { themaZuTop } from '../lib/arbeit.js';
 export const ARTEN = { team: 'Teamsitzung', esl: 'ESL', sonst: 'Sonstige' };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`.replace(/\./g, ''));
 const ICH = 'ich';
-const FARBEN = [['#DBEAFE', '#1D4ED8'], ['#DCFCE7', '#15803D'], ['#FEF3C7', '#B45309'], ['#FCE7F3', '#BE185D'], ['#EDE9FE', '#6D28D9'], ['#CFFAFE', '#0E7490'], ['#FFE4E6', '#BE123C'], ['#E0E7FF', '#4338CA'], ['#F1F5F9', '#334155']];
+const FARBEN = [['#DBEAFE', '#1D4ED8'], ['#DCFCE7', '#15803D'], ['#FEF9C3', '#854D0E'], ['#FCE7F3', '#BE185D'], ['#EDE9FE', '#6D28D9'], ['#CFFAFE', '#0E7490'], ['#FFE4E6', '#BE123C'], ['#E0E7FF', '#4338CA'], ['#F1F5F9', '#334155']];
 export function tagFarbe(t) {
   let h = 0;
   for (const c of String(t).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;

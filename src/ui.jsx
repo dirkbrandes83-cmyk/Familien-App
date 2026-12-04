@@ -56,6 +56,9 @@ const PATHS = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
   copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></>,
   upload: <><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v4h16v-4" /></>,
+  broom: <><path d="M19 3 11.5 10.5" /><path d="M10 9.5l4.5 4.5c-1 3.5-3.5 6-7.5 6.5H4.5c0-4 2-7.5 5.5-11z" /><path d="M8 20.3c.3-1.8 1-3.3 2-4.6M5.3 18.5c.6-1.5 1.5-2.8 2.7-3.8" /></>,
+  fork: <><path d="M7 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 3v18" /><path d="M17 21V3c-2 1.5-3 4-3 7v3h3" /></>,
+  bulb: <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></>,
   repeat: <><path d="M17 2l3 3-3 3" /><path d="M4 11V9a4 4 0 0 1 4-4h12" /><path d="M7 22l-3-3 3-3" /><path d="M20 13v2a4 4 0 0 1-4 4H4" /></>,
 };
 
@@ -126,6 +129,19 @@ export function Seg({ options, value, onPick, label }) {
     <div className="seg" role="group" aria-label={label}>
       {options.map(([id, text, aria]) => (
         <button key={id} type="button" className={value === id ? 'on' : ''} aria-pressed={value === id} aria-label={aria} title={aria} onClick={() => onPick(id)}>{text}</button>
+      ))}
+    </div>
+  );
+}
+
+// Scrollbare Chip-Leiste statt zu vieler Segmente (passt auch auf 360 px)
+export function ChipLeiste({ options, value, onPick, label }) {
+  return (
+    <div className="chip-leiste" role="group" aria-label={label}>
+      {options.map(([id, text, icon, n]) => (
+        <button key={id} type="button" className={`cl-chip${value === id ? ' on' : ''}`} aria-pressed={value === id} onClick={() => onPick(id)}>
+          {icon && <Icon name={icon} size={18} />}{text}{n > 0 && <span className="cl-n">{n}</span>}
+        </button>
       ))}
     </div>
   );

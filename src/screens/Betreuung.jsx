@@ -63,14 +63,14 @@ export default function Betreuung({ ctx }) {
                 <span style={{ fontWeight: 700 }}>{longLabel(n.on_date)}{n.from_time ? ` · ${hm(n.from_time)}${n.to_time ? `–${hm(n.to_time)}` : ''}` : ''}</span>
                 <span className="small">{KIDS[n.kids]}{n.reason ? ` · ${n.reason}` : ''}{n.pickup ? ` · ${n.pickup}` : ''}</span>
               </span>
-              <span className="tag" style={st === 'offen' ? { background: '#fff', color: '#B45309', border: '1px solid #B45309' } : st === 'gesichert' ? { background: '#CCFBF1', color: '#115E59' } : undefined}>{st}</span>
+              <span className="tag" style={st === 'offen' ? { background: '#fff', color: 'var(--warn)', border: '1px solid var(--warn)' } : st === 'gesichert' ? { background: '#CCFBF1', color: '#115E59' } : undefined}>{st}</span>
             </div>
             <div className="small">Antippen: angefragt → zugesagt → abgesagt</div>
             <div className="chips">
               {givers.map((g) => {
                 const a = asks.find((x) => x.caregiver_id === g.id);
                 const style = a?.status === 'zugesagt' ? { background: '#0F766E', borderColor: '#0F766E', color: '#fff' }
-                  : a?.status === 'angefragt' ? { borderColor: '#B45309', color: '#B45309', borderStyle: 'dashed' }
+                  : a?.status === 'angefragt' ? { borderColor: 'var(--warn)', color: 'var(--warn)', borderStyle: 'dashed' }
                   : a?.status === 'abgesagt' ? { color: '#78716C', textDecoration: 'line-through' } : {};
                 return <button key={g.id} className="chip" style={style} onClick={() => setAsk(n, g, a)} aria-label={`${g.name}: ${a?.status ?? 'nicht gefragt'}`}>{g.name}{a?.status === 'angefragt' ? ' ?' : ''}</button>;
               })}
@@ -148,7 +148,7 @@ export function ReviewBox({ ctx }) {
   return (
     <section className="card" style={{ padding: '4px 14px' }}>
       <button className="row" style={{ borderTop: 'none' }} onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="row-main"><span style={{ fontWeight: 600 }}>Neue Termine prüfen <span style={{ color: '#B45309' }}>({list.length})</span></span></span>
+        <span className="row-main"><span style={{ fontWeight: 600 }}>Neue Termine prüfen <span style={{ color: 'var(--warn)' }}>({list.length})</span></span></span>
         <Icon name="down" size={18} style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
       </button>
       {open && list.map((ev) => {
@@ -161,7 +161,7 @@ export function ReviewBox({ ctx }) {
             </span>
             {why ? (
               <>
-                <span className="small" style={{ fontWeight: 700, color: '#B45309' }}>Kinderbetreuung nötig? <span style={{ fontWeight: 500, color: '#57534E' }}>({why})</span></span>
+                <span className="small" style={{ fontWeight: 700, color: 'var(--warn)' }}>Kinderbetreuung nötig? <span style={{ fontWeight: 500, color: '#57534E' }}>({why})</span></span>
                 <div className="two" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                   <button className="btn small" onClick={() => yes(ev)}>Ja</button>
                   <button className="btn ghost small" onClick={() => seen(ev)}>Nein</button>

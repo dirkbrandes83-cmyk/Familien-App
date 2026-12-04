@@ -2,7 +2,7 @@
 import { mealOf, muellOf, Bin, choresToday } from '../Zuhause.jsx';
 import { WochenendKarte } from '../Wochenende.jsx';
 import Wochenplan from '../Wochenplan.jsx';
-import { freieZeit, freieTage, AemtchenSterne } from './Kind.jsx';
+import { freieZeit, freieTage } from './Kind.jsx';
 import { aufgaben } from '../../lib/aufgaben.js';
 import { StationListen } from '../EigeneListen.jsx';
 import { muellHeute } from '../../lib/home.js';
@@ -102,7 +102,7 @@ function EssenKarte({ ctx }) {
         <>
           <h3>Müll</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontWeight: 700, color: st.today ? '#B45309' : undefined, flex: '1 1 auto' }}>{st.text}</span>
+            <span style={{ fontWeight: 700, color: st.today ? 'var(--red)' : undefined, flex: '1 1 auto' }}>{st.text}</span>
             {st.bins.map((b) => <Bin key={b} id={b} size={30} />)}
           </div>
         </>
@@ -138,7 +138,7 @@ function WerMacht({ ctx }) {
           const list = chores.filter((c) => c.who === p.id);
           return (
             <div key={p.id} className="st-kid">
-              <span className="st-kidname" style={{ color: p.color }}>{p.tier ? `${p.tier} ` : ''}{p.name}{p.kid && <AemtchenSterne ctx={ctx} kid={p} klein />}</span>
+              <span className="st-kidname" style={{ color: p.color }}>{p.tier ? `${p.tier} ` : ''}{p.name}<span className="st-progress">{list.filter((c) => c.done).length} von {list.length}</span></span>
               {list.map((c) => (
                 <button key={c.id} className="st-check" onClick={() => toggleChoreFeier(ctx, c)} aria-pressed={c.done}>
                   <Check on={c.done} /><span className={c.done ? 'done' : ''}>{c.title}</span>

@@ -375,7 +375,7 @@ function KaufHilfe({ ctx, art, fuer, idee, budget, notiz, vorhanden, onUebernehm
             <div key={i} className="kh-vorschlag">
               <div className="kh-kopf"><b>{v.produkt}</b>{v.preis && <span className="kh-preis">{v.preis}</span>}</div>
               {v.warum && <div className="small">{v.warum}</div>}
-              {v.achtung && <div className="small" style={{ color: '#B45309' }}>{v.achtung}</div>}
+              {v.achtung && <div className="small" style={{ color: 'var(--warn)' }}>{v.achtung}</div>}
               {(v.wo || []).length > 0 && (
                 <div className="kh-wo">{v.wo.map((w, j) => (w.link
                   ? <a key={j} href={w.link} target="_blank" rel="noreferrer" className="chip plain">{w.name || 'Shop'} ↗</a>

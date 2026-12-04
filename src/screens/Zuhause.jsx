@@ -368,9 +368,9 @@ function Waesche({ ctx }) {
       <div className="card-head"><div className="card-title">Wäsche</div><span className="small">Antippen = heute gewaschen</span></div>
       <div className="two">
         {WASH.map((c) => (
-          <button key={c} className="btn ghost" style={{ flexDirection: 'column', alignItems: 'flex-start', minHeight: 64, gap: 2, borderColor: c === oldest ? '#B45309' : undefined, borderWidth: c === oldest ? 2 : 1 }} onClick={() => wash(c)}>
+          <button key={c} className="btn ghost" style={{ flexDirection: 'column', alignItems: 'flex-start', minHeight: 64, gap: 2, borderColor: c === oldest ? 'var(--warn)' : undefined, borderWidth: c === oldest ? 2 : 1 }} onClick={() => wash(c)}>
             <span>{c}</span>
-            <span className="small" style={{ fontWeight: 500, color: c === oldest ? '#B45309' : undefined }}>{agoLabel(last[c]?.washed_on, ctx.day)}</span>
+            <span className="small" style={{ fontWeight: 500, color: c === oldest ? 'var(--warn)' : undefined }}>{agoLabel(last[c]?.washed_on, ctx.day)}</span>
           </button>
         ))}
       </div>
@@ -457,7 +457,7 @@ function Muell({ ctx }) {
     <section className="card">
       <div className="card-title">Müll</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span className="row-main"><span style={{ fontWeight: 700, color: st.today ? '#B45309' : undefined }}>{st.text}</span><span className="small">{ctx.member(m.out_by)?.name ?? 'Dirk'} stellt raus · Abholung mittwochs</span></span>
+        <span className="row-main"><span style={{ fontWeight: 700, color: st.today ? 'var(--warn)' : undefined }}>{st.text}</span><span className="small">{ctx.member(m.out_by)?.name ?? 'Dirk'} stellt raus · Abholung mittwochs</span></span>
         {st.bins.map((b) => <Bin key={b} id={b} size={24} />)}
       </div>
       <div className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

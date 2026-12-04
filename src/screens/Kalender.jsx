@@ -45,7 +45,6 @@ export default function Kalender({ ctx, seg = 'termine', setSeg = () => {} }) {
                 onClick={() => setWho(p.id)}>{p.name}</button>
             ))}
           </div>
-          <button className="icon-btn cal-new" aria-label="Neuer Termin" onClick={() => ctx.openEvent(null, { start_date: view === 'monat' ? sel : ctx.day })}><Icon name="plus" size={18} /></button>
         </div>
         {view === 'woche' && (
           <div className="cal-row cal-week">
@@ -85,10 +84,10 @@ function Woche({ ctx, events, todos, start, who }) {
         const isToday = d === ctx.day;
         return (
           <section key={d} id={`tag-${d}`} className="card cal-day" style={{ padding: list.length || tl.length ? '12px 16px 4px' : '10px 16px', gap: 2, opacity: d < ctx.day ? 0.6 : 1 }}>
-            <div className="card-head">
+            <button className="cal-tagkopf" aria-label={`Termin am ${longLabel(d)} anlegen`} onClick={() => ctx.openEvent(null, { start_date: d })}>
               <span className="label" style={isToday ? { color: '#0F766E' } : undefined}>{isToday ? 'Heute · ' : ''}{longLabel(d)}</span>
-              <button className="icon-btn" style={{ width: 36, height: 36, border: 'none' }} aria-label={`Termin am ${longLabel(d)} anlegen`} onClick={() => ctx.openEvent(null, { start_date: d })}><Icon name="plus" size={16} /></button>
-            </div>
+              {!list.length && !tl.length && d >= ctx.day && <span className="cal-frei">frei · tippen zum Eintragen</span>}
+            </button>
             <TagListe ctx={ctx} occ={list} todos={tl} who={who} />
             {ae.length > 0 && <div className="cal-aemtchen"><Icon name="todo" size={14} />Ämtchen: {ae.map((c) => c.title).join(', ')}</div>}
           </section>
@@ -149,7 +148,7 @@ function Monat({ ctx, who, events, todos, month, setMonth, sel, setSel }) {
                     </span>
                   ))}
                   {list.length > 5 && <span className="mev more">+{list.length - 5}</span>}
-                  {todoTage.has(d) && <span className="mev todo"><i><b style={{ background: '#B45309' }} /></i>To-do</span>}
+                  {todoTage.has(d) && <span className="mev todo"><i><b style={{ background: 'var(--warn)' }} /></i>To-do</span>}
                 </span>}
               </button>
             );
@@ -157,11 +156,11 @@ function Monat({ ctx, who, events, todos, month, setMonth, sel, setSel }) {
         </div>
       </section>
       <section className="card" style={{ paddingBottom: 4 }}>
-        <div className="card-head">
+        <button className="cal-tagkopf" aria-label={`Termin am ${longLabel(sel)} anlegen`} onClick={() => ctx.openEvent(null, { start_date: sel })}>
           <span className="label">{sel === ctx.day ? 'Heute · ' : ''}{longLabel(sel)}</span>
-          <button className="icon-btn" aria-label="Termin an diesem Tag anlegen" onClick={() => ctx.openEvent(null, { start_date: sel })}><Icon name="plus" size={18} /></button>
-        </div>
-        {selList.length === 0 && selTodos.length === 0 ? <div className="empty">Nichts geplant.</div> : <TagListe ctx={ctx} occ={selList} todos={selTodos} who={who} />}
+          {selList.length === 0 && selTodos.length === 0 && <span className="cal-frei">frei · tippen zum Eintragen</span>}
+        </button>
+        {selList.length === 0 && selTodos.length === 0 ? null : <TagListe ctx={ctx} occ={selList} todos={selTodos} who={who} />}
       </section>
     </>
   );
