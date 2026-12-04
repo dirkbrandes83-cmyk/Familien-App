@@ -8,8 +8,7 @@ export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.m
 // Eine ganze Tabelle laden und live halten (Supabase Realtime).
 // Die Familie hat wenige Daten, deshalb wird immer alles geladen.
 // keyOf: eindeutiger Schlüssel einer Zeile (Standard: id)
-export function useTable(table, keyOf = null) {
-  const enabled = true;
+export function useTable(table, keyOf = null, enabled = true) {
   const [rows, setRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
 

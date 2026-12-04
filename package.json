@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "TZ=Europe/Berlin node --test src/lib/lib.test.js"
+    "test": "TZ=Europe/Berlin node --test src/lib/lib.test.js src/lib/arbeit.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

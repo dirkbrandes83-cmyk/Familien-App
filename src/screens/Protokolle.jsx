@@ -3,6 +3,7 @@ import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Seg } from '../ui.jsx';
 import { shortLabel, longLabel } from '../lib/dates.js';
 import { fileToPayload } from './Scan.jsx';
+import { themaZuTop } from '../lib/arbeit.js';
 
 // Besprechungsprotokolle mit TOPs, Schlagworten, Beschlüssen und Aufgaben.
 // Vertagte TOPs und offene Aufgaben anderer kommen in der nächsten Sitzung derselben Art wieder.
@@ -33,11 +34,6 @@ export function alleTags(ctx) {
     x.n++; m.set(k, x);
   }
   return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'));
-}
-// „#Lernzeit Raumplan klären“ → { titel: 'Raumplan klären', schlagworte: ['Lernzeit'] }
-function themaZuTop(text) {
-  const tags = [...String(text).matchAll(/#([\p{L}\p{N}+_-]+)/gu)].map((m) => m[1]);
-  return { titel: String(text).replace(/#[\p{L}\p{N}+_-]+/gu, '').replace(/\s{2,}/g, ' ').trim(), schlagworte: tags };
 }
 const neuerTop = (p = {}) => ({ id: uuid(), titel: '', notizen: '', schlagworte: [], status: 'offen', vertagt_von: null, beschluesse: [], aufgaben: [], offen: true, ...p });
 

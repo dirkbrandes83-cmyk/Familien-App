@@ -1108,3 +1108,13 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .notiz-todo { margin-left: auto; flex: none; font-size: 12px; border: 0; background: #EEF2FF; color: #4338CA; border-radius: 999px; padding: 3px 8px; font-weight: 700; }
 @media (max-width: 739px) { .modus-arbeit .tab { font-size: 10.5px; min-width: 0; } .modus-arbeit .tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; } }
 @media (min-width: 1100px) { .notiz-gitter { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
+.head .such-btn { width: 36px; height: 36px; border-radius: 18px; flex: none; margin-left: auto; background: transparent; }
+.head .such-btn + .plus-btn { margin-left: 2px; }
+.neu-karte { border: 1.5px solid #A5B4FC; background: #F5F7FF; }
+@media (max-width: 400px) {
+  .head .modus button { width: 32px; }
+  .head .such-btn { width: 32px; }
+  .head .plus-btn { width: 34px; height: 34px; }
+  .head h1 { font-size: 21px; }
+}
+.orga3 .kl-seite { display: flex; flex-direction: column; }

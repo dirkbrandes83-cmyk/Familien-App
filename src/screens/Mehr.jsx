@@ -4,7 +4,7 @@ import { Icon, ChipPick, Check } from '../ui.jsx';
 import { parseIcs, isCurrent } from '../lib/ics.js';
 import { shortLabel, hm } from '../lib/dates.js';
 import Mitteilungen from './Mitteilungen.jsx';
-import { FarbWahl, ABO_FARBEN } from './common.jsx';
+import { FarbWahl, ABO_FARBEN, ausgeblendet, setzeAusgeblendet, BEREICHE_WAHL } from './common.jsx';
 import Widget from './Widget.jsx';
 import CheckIn, { checkinSunday } from './CheckIn.jsx';
 import { shortLabel as sl } from '../lib/dates.js';
@@ -15,6 +15,7 @@ export default function Mehr({ ctx }) {
   if (page === 'abos') return <Abos ctx={ctx} onBack={() => setPage(null)} />;
   if (page === 'push') return <Mitteilungen ctx={ctx} onBack={() => setPage(null)} />;
   if (page === 'widget') return <Widget ctx={ctx} onBack={() => setPage(null)} />;
+  if (page === 'bereiche') return <Bereiche ctx={ctx} onBack={() => setPage(null)} />;
   const backup = async () => {
     const tables = ['events', 'shopping_items', 'frequent_items', 'pack_rules', 'pack_items', 'todo_inbox', 'buy_items', 'meals', 'recipes', 'chores', 'cleaning_areas', 'cleaning_notes', 'laundry_log', 'caregivers', 'care_needs', 'care_asks', 'calendar_subscriptions', 'settings', 'custom_lists', 'custom_list_items'];
     const out = { exportiert: new Date().toISOString() };
@@ -31,6 +32,10 @@ export default function Mehr({ ctx }) {
       <section className="card tight">
         <button className="row" style={{ minHeight: 60 }} onClick={() => setPage('push')}>
           <span className="row-main"><span style={{ fontWeight: 700 }}>Mitteilungen</span><span className="sub">Morgens, abends und bei neuen Einträgen</span></span>
+          <Icon name="chev" size={18} />
+        </button>
+        <button className="row" style={{ minHeight: 60 }} onClick={() => setPage('bereiche')}>
+          <span className="row-main"><span style={{ fontWeight: 700 }}>Bereiche ein- und ausblenden</span><span className="sub">Was du nicht brauchst, verschwindet aus Listen und Planen</span></span>
           <Icon name="chev" size={18} />
         </button>
         <button className="row" style={{ minHeight: 60 }} onClick={() => setPage('widget')}>
@@ -346,6 +351,30 @@ export function CheckinVerlauf({ ctx, onBack }) {
         </section>
       ))}
       {open && <CheckIn ctx={ctx} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function Bereiche({ onBack }) {
+  const [aus, setAus] = useState(() => ausgeblendet());
+  const toggle = (id) => { const n = new Set(aus); if (n.has(id)) n.delete(id); else n.add(id); setAus(n); setzeAusgeblendet(n); };
+  return (
+    <>
+      <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="left" size={16} />Zurück</button>
+      <section className="card">
+        <div className="card-title">Bereiche ein- und ausblenden</div>
+        <div className="sub">Gilt für dieses Gerät. Ausgeblendetes bleibt gespeichert und ist sofort wieder da, wenn du es einschaltest.</div>
+        {['Listen', 'Planen'].map((g) => (
+          <div key={g} className="field"><span>{g}</span>
+            {BEREICHE_WAHL.filter((b) => b[2] === g).map(([id, label]) => (
+              <label key={id} className="toggle-row">
+                <span style={{ fontWeight: 600 }}>{label}</span>
+                <input type="checkbox" checked={!aus.has(id)} onChange={() => toggle(id)} style={{ width: 24, height: 24 }} />
+              </label>
+            ))}
+          </div>
+        ))}
+      </section>
     </>
   );
 }

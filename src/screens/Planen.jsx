@@ -1,3 +1,4 @@
+import { ausgeblendet } from './common.jsx';
 import Wochenplan from './Wochenplan.jsx';
 import Ideenkiste from './Wochenende.jsx';
 import Geschenke from './Geschenke.jsx';
@@ -17,11 +18,13 @@ const BEREICHE = [
 ];
 
 export default function Planen({ ctx, seg: seg0, setSeg }) {
-  const seg = BEREICHE.some((b) => b[0] === seg0) ? seg0 : 'wochenende';
+  const aus = ausgeblendet();
+  const sichtbar = BEREICHE.filter((b) => !aus.has(b[0]));
+  const seg = sichtbar.some((b) => b[0] === seg0) ? seg0 : 'wochenende';
   return (
     <>
       <div className="li-seg"><Seg label="Bereich" value={seg} onPick={setSeg}
-        options={BEREICHE.map(([id, label, icon]) => [id, <span key={id} className="seg-txt" aria-hidden="true"><Icon name={icon} size={20} />{label}</span>, label])} /></div>
+        options={sichtbar.map(([id, label, icon]) => [id, <span key={id} className="seg-txt" aria-hidden="true"><Icon name={icon} size={20} />{label}</span>, label])} /></div>
       {seg === 'wochenende' && <><Wochenplan ctx={ctx} days={weekendDays(ctx.day)} onKiste={() => document.querySelector('.wk')?.scrollIntoView({ behavior: 'smooth' })} /><Ideenkiste ctx={ctx} /></>}
       {seg === 'essen' && <Essen ctx={ctx} />}
       {seg === 'geschenke' && <Geschenke ctx={ctx} />}

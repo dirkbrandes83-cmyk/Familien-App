@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Seg, useBreit } from '../ui.jsx';
 import { TerminSheet } from './Arbeit.jsx';
-import { ProtokollBereich } from './Protokolle.jsx';
+import { besprechungVon, kursVon, UNTIS_NAMEN, untisName } from '../lib/arbeit.js';
+
+export { besprechungVon, kursVon, untisName };
 import { addDays, mondayOf, shortLabel, hm, expand, WD, WDL, weekday, diffDays } from '../lib/dates.js';
 
 // Arbeitsbereich, Teil 2: Stundenplan, Fristen mit Vorlauf-To-dos, Besprechungsprotokolle.
@@ -16,13 +18,7 @@ const faelltAus = (s, d) => (s.ausfall || []).includes(d);
 export const stundenplanAbos = (ctx) => new Set(ctx.data.subs.rows.filter((x) => x.art === 'stundenplan').map((x) => x.id));
 export const istStunde = (ctx, ev) => !!ev.sub_id && stundenplanAbos(ctx).has(ev.sub_id);
 // Untis-Kürzel → lesbare Namen (eigene Anpassungen in settings „untis_namen“)
-export const UNTIS_NAMEN = { LZ: 'Lernzeit', VER: 'Vertretung', Coach: 'Coaching', 'WP Hand': 'Wahlpflicht Hand' };
 export const untisNamen = (ctx) => ({ ...UNTIS_NAMEN, ...(ctx.data.settings.rows.find((x) => x.key === 'untis_namen')?.value || {}) });
-export function untisName(namen, t) {
-  if (namen[t]) return namen[t];
-  const p = /^P-(.+)$/.exec(t); // P-Treppenhaus → Aufsicht Treppenhaus
-  return p ? `Aufsicht ${p[1]}` : t;
-}
 // Untis-Notiz „B2.5 · 6a; 6b Bs; Kl“ → Raum und Klassen
 const ausUntis = (namen) => (o) => {
   const note = o.ev.note || '';
@@ -311,7 +307,7 @@ function FristZeile({ ctx, x, kompakt, onOpen }) {
   );
 }
 
-function FristenListe({ ctx }) {
+export function FristenListe({ ctx }) {
   const [sheet, setSheet] = useState(null);
   const [alte, setAlte] = useState(false);
   const rows = ctx.data.workFristen.rows;
@@ -424,36 +420,11 @@ function FristSheet({ ctx, x, onClose }) {
   );
 }
 
-// Seite „Orga“: Fristen und Protokolle
-export function OrgaSeite({ ctx }) {
-  const breit = useBreit(1100);
-  if (breit) return <div className="orga3"><div><FristenListe ctx={ctx} /></div><div><TeamSeite ctx={ctx} /></div><div><ProtokollBereich ctx={ctx} /></div></div>;
-  return <OrgaSchmal ctx={ctx} />;
-}
-function OrgaSchmal({ ctx }) {
-  const [seg, setSeg] = useState(() => { try { return (['fristen', 'team', 'protokolle'].includes(sessionStorage.getItem('orga')) ? sessionStorage.getItem('orga') : 'fristen'); } catch { return 'fristen'; } });
-  const pick = (s) => { setSeg(s); try { sessionStorage.setItem('orga', s); } catch { /* egal */ } };
-  return (
-    <>
-      <div className="li-seg"><Seg label="Bereich" value={seg} onPick={pick}
-        options={[['fristen', <span key="f" className="seg-txt"><Icon name="clock" size={20} />Fristen</span>, 'Fristen'], ['team', <span key="t" className="seg-txt"><Icon name="users" size={20} />Themen</span>, 'Themen für Teamsitzung und ESL'], ['protokolle', <span key="p" className="seg-txt"><Icon name="pencil" size={20} />Protokolle</span>, 'Protokolle']]} /></div>
-      {seg === 'fristen' ? <FristenListe ctx={ctx} /> : seg === 'team' ? <TeamSeite ctx={ctx} /> : <ProtokollBereich ctx={ctx} />}
-    </>
-  );
-}
 
 
 /* ---------- Besprechungen (Teamsitzung, ESL): Themenlisten ---------- */
 
 export const BESPRECHUNG = { team: { label: 'Teamsitzung', mehr: 'Teamsitzungen' }, esl: { label: 'ESL', mehr: 'ESL-Sitzungen' } };
-// Art der Besprechung: ausdrücklich gesetzt – oder (wenn nie gesetzt) am Titel erkannt
-export function besprechungVon(ev) {
-  if (ev.besprechung) return ev.besprechung === 'keine' ? null : ev.besprechung;
-  const t = ev.title || '';
-  if (/\bESL\b|erweiterte\s+schulleitung/i.test(t)) return 'esl';
-  if (/team\s*sitzung|jahrgangsteam|teambesprechung|teamtreffen/i.test(t)) return 'team';
-  return null;
-}
 export const istTeam = (ev) => !!besprechungVon(ev);
 const offeneThemen = (ctx, art) => ctx.data.workThemen.rows.filter((t) => (t.art || 'team') === art && !t.termin_id && !t.besprochen_at).sort((a, b) => a.created_at.localeCompare(b.created_at));
 export const themenVon = (ctx, ev, datum) => ctx.data.workThemen.rows.filter((t) => t.termin_id === ev.id && (!t.termin_am || t.termin_am === datum));
@@ -542,7 +513,7 @@ function ThemenKarte({ ctx, art, onOpen }) {
   );
 }
 
-function TeamSeite({ ctx }) {
+export function TeamSeite({ ctx }) {
   const [ausgewaehlt, setAus] = useState(null);
   const erledigt = ctx.data.workThemen.rows.filter((t) => t.besprochen_at).sort((a, b) => b.besprochen_at.localeCompare(a.besprochen_at)).slice(0, 8);
   return (
@@ -567,8 +538,6 @@ function TeamSeite({ ctx }) {
 
 /* ---------- Kurs-Notizen (Untis-Fach + Klassen) ---------- */
 
-const klassenAus = (note) => ((String(note || '').split(' · ')[1] || '').match(/\b\d{1,2}[a-zA-Z]{1,2}\b/g) || []).join(', ');
-export const kursVon = (ev) => `${ev.title}|${klassenAus(ev.note)}`;
 // offene Notizen eines Kurses, die vor oder an diesem Tag angelegt wurden
 export const kursNotizen = (ctx, ev, datum) => {
   const k = kursVon(ev);

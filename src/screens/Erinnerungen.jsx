@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Swipe, Sheet, Seg, ChipPick, CatIcon } from '../ui.jsx';
 import { addDays, longLabel, shortLabel, WD } from '../lib/dates.js';
-import { packList, packDay } from './common.jsx';
+import { packList, packDay, ausgeblendet } from './common.jsx';
 import Einkauf from './Einkauf.jsx';
 import EigeneListen from './EigeneListen.jsx';
 import { EintragSheet, amText } from './Eintrag.jsx';
@@ -10,7 +10,8 @@ import { EintragSheet, amText } from './Eintrag.jsx';
 // Listen: alles zum Abhaken an einem Ort – Einkauf, Besorgen, To-dos, Mitnehmen
 const SEGS = ['einkauf', 'besorgen', 'vereinbaren', 'mitnehmen', 'eigene'];
 export default function Listen({ ctx, seg: seg0, setSeg }) {
-  const seg = SEGS.includes(seg0) ? seg0 : 'einkauf';
+  const aus = ausgeblendet();
+  const seg = SEGS.includes(seg0) && (!aus.has(seg0)) ? seg0 : 'einkauf';
   const shopN = ctx.data.shop.rows.filter((r) => !r.done).length;
   const inboxN = ctx.data.inbox.rows.filter((r) => !r.done_at).length;
   const buyN = ctx.data.buy.rows.filter((r) => !r.done).length;
@@ -22,7 +23,7 @@ export default function Listen({ ctx, seg: seg0, setSeg }) {
         ['vereinbaren', <SegLabel icon="todo" text="To-dos" n={inboxN} />, `To-dos${inboxN ? `, ${inboxN} offen` : ''}`],
         ['mitnehmen', <SegLabel icon="backpack" text="Mitnehmen" />, 'Mitnehmen'],
         ['eigene', <SegLabel icon="list" text="Eigene" />, 'Eigene Listen'],
-      ]} /></div>
+      ].filter(([id]) => !aus.has(id) || id === seg)} /></div>
       <Bedienhinweis />
       {seg === 'eigene' ? <EigeneListen ctx={ctx} /> : seg === 'einkauf' ? <Einkauf ctx={ctx} /> : seg === 'mitnehmen' ? <Mitnehmen ctx={ctx} /> : seg === 'vereinbaren' ? <Vereinbaren ctx={ctx} /> : <Besorgen ctx={ctx} />}
     </>

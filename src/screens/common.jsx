@@ -103,3 +103,15 @@ export function BringPick({ ev, big }) {
   if (!a && !b) return null;
   return <span style={{ ...st, color: '#44403C', display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}><Icon name="car" size={big ? 18 : 14} />{a}{a && b ? ' · ' : ''}{b}</span>;
 }
+
+// Bereiche ein-/ausblenden (pro Gerät). Ausgeblendet = nicht als Reiterteil sichtbar, Daten bleiben.
+export const BEREICHE_WAHL = [
+  ['eigene', 'Eigene Listen', 'Listen'], ['mitnehmen', 'Mitnehmen', 'Listen'],
+  ['essen', 'Essen', 'Planen'], ['geschenke', 'Geschenke', 'Planen'], ['checkin', 'Check-in', 'Planen'], ['werder', 'Werder', 'Planen'],
+];
+export function ausgeblendet() {
+  try { const v = localStorage.getItem('aus-bereiche'); return new Set(v ? JSON.parse(v) : ['eigene']); } catch { return new Set(); }
+}
+export function setzeAusgeblendet(set) {
+  try { localStorage.setItem('aus-bereiche', JSON.stringify([...set])); } catch { /* egal */ }
+}

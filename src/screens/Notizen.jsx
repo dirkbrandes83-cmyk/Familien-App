@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Sheet } from '../ui.jsx';
 import { Tag, TagEingabe, alleTags } from './Protokolle.jsx';
+import { CHECK, checkStand, checkUmschalten } from '../lib/arbeit.js';
 
 // Dienstliche Notizen: frei, mit Schlagworten, anheftbar, mit Checklisten („- [ ] …“).
 // Gespeichert wird automatisch beim Schließen (und zwischendurch nach kurzer Tipp-Pause).
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`.replace(/\./g, ''));
-const CHECK = /^(\s*)[-*]\s\[( |x|X)\]\s?(.*)$/;
 const wann = (ts) => {
   const d = new Date(ts);
   const heute = new Date();
@@ -46,8 +46,7 @@ export function NotizenSeite({ ctx }) {
       {notizen.length > 0 && list.length === 0 && <div className="empty" style={{ padding: '8px 0 12px' }}>Nichts gefunden.</div>}
       <div className="notiz-gitter">
         {list.map((n) => {
-          const offen = (n.text.match(/^\s*[-*]\s\[ \]/gm) || []).length;
-          const fertig = (n.text.match(/^\s*[-*]\s\[[xX]\]/gm) || []).length;
+          const { offen, fertig } = checkStand(n.text);
           return (
             <button key={n.id} className={`notiz-karte${n.angepinnt ? ' pin' : ''}`} onClick={() => ctx.openNotiz({ n })}>
               <span className="notiz-titel">{n.angepinnt && '📌 '}{titelVon(n)}</span>
@@ -92,11 +91,7 @@ export function NotizEditor({ ctx, init, onClose }) {
     if (n.neu && JSON.stringify([n.titel, n.text]) === JSON.stringify(['', ''])) { onClose(); return; }
     if (await run(supabase.from('work_notizen').delete().eq('id', n.id), ctx.fail)) { ctx.data.workNotizen.reload(); ctx.say('Notiz gelöscht'); onClose(); }
   };
-  const zeileToggle = (i) => {
-    const z = n.text.split('\n');
-    z[i] = z[i].replace(CHECK, (_, ein, x, t) => `${ein}- [${x.trim() ? ' ' : 'x'}] ${t}`);
-    set({ text: z.join('\n') });
-  };
+  const zeileToggle = (i) => set({ text: checkUmschalten(n.text, i) });
   const einfuegen = (s) => {
     const el = ta.current;
     const pos = el ? el.selectionStart : n.text.length;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Swipe } from '../ui.jsx';
-import { UnterrichtHeute, FristenHeute, TeamThemen, besprechungVon, themenVon, istStunde, offeneZahl, BESPRECHUNG, KursNotizen, UntisAenderungen, untisName, untisNamen } from './ArbeitOrga.jsx';
+import { StundenplanSeite, UnterrichtHeute, FristenHeute, TeamThemen, besprechungVon, themenVon, istStunde, offeneZahl, BESPRECHUNG, KursNotizen, UntisAenderungen, untisName, untisNamen } from './ArbeitOrga.jsx';
 import { FarbWahl, ABO_FARBEN } from './common.jsx';
 import { RuecklaufHeute } from './Klasse.jsx';
 import { addDays, mondayOf, parse, shortLabel, longLabel, hm, expand, WD, weekday, MONTHS } from '../lib/dates.js';
@@ -79,7 +79,7 @@ export function ArbeitHeuteSeite({ ctx }) {
         ))}
       </section>
       <FristenHeute ctx={ctx} />
-      <RuecklaufHeute ctx={ctx} onOpen={() => ctx.go('a-klasse')} />
+      <RuecklaufHeute ctx={ctx} onOpen={() => { try { sessionStorage.setItem('aufgaben-seg', 'klasse'); } catch { /* egal */ } ctx.go('a-aufgaben'); }} />
       </div>
       <div className="ar-col">
       {woche.length > 0 && (
@@ -166,7 +166,8 @@ function ArbeitTodos({ ctx }) {
 function ArbeitTermine({ ctx }) {
   const [ansicht, setAnsichtRaw] = useState(() => { try { return localStorage.getItem('arbeit-ansicht') || 'woche'; } catch { return 'woche'; } });
   const setAnsicht = (v) => { setAnsichtRaw(v); try { localStorage.setItem('arbeit-ansicht', v); } catch { /* egal */ } };
-  const umschalter = <div className="li-seg"><Seg label="Ansicht" value={ansicht} onPick={setAnsicht} options={[['woche', 'Woche', 'Woche'], ['monat', 'Monat', 'Monat']]} /></div>;
+  const umschalter = <div className="li-seg"><Seg label="Ansicht" value={ansicht} onPick={setAnsicht} options={[['woche', 'Woche', 'Woche'], ['monat', 'Monat', 'Monat'], ['stunden', 'Stunden', 'Stundenplan']]} /></div>;
+  if (ansicht === 'stunden') return <>{umschalter}<StundenplanSeite ctx={ctx} /></>;
   if (ansicht === 'monat') return <>{umschalter}<ArbeitMonat ctx={ctx} /></>;
   return <>{umschalter}<ArbeitWoche ctx={ctx} /></>;
 }
