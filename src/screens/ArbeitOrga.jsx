@@ -3,7 +3,6 @@ import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Seg, useBreit } from '../ui.jsx';
 import { TerminSheet } from './Arbeit.jsx';
 import { ProtokollBereich } from './Protokolle.jsx';
-import { NotizenSeite } from './Notizen.jsx';
 import { addDays, mondayOf, shortLabel, hm, expand, WD, WDL, weekday, diffDays } from '../lib/dates.js';
 
 // Arbeitsbereich, Teil 2: Stundenplan, Fristen mit Vorlauf-To-dos, Besprechungsprotokolle.
@@ -428,17 +427,17 @@ function FristSheet({ ctx, x, onClose }) {
 // Seite „Orga“: Fristen und Protokolle
 export function OrgaSeite({ ctx }) {
   const breit = useBreit(1100);
-  if (breit) return <div className="orga3"><div><NotizenSeite ctx={ctx} /><FristenListe ctx={ctx} /></div><div><TeamSeite ctx={ctx} /></div><div><ProtokollBereich ctx={ctx} /></div></div>;
+  if (breit) return <div className="orga3"><div><FristenListe ctx={ctx} /></div><div><TeamSeite ctx={ctx} /></div><div><ProtokollBereich ctx={ctx} /></div></div>;
   return <OrgaSchmal ctx={ctx} />;
 }
 function OrgaSchmal({ ctx }) {
-  const [seg, setSeg] = useState(() => { try { return sessionStorage.getItem('orga') || 'fristen'; } catch { return 'fristen'; } });
+  const [seg, setSeg] = useState(() => { try { return (['fristen', 'team', 'protokolle'].includes(sessionStorage.getItem('orga')) ? sessionStorage.getItem('orga') : 'fristen'); } catch { return 'fristen'; } });
   const pick = (s) => { setSeg(s); try { sessionStorage.setItem('orga', s); } catch { /* egal */ } };
   return (
     <>
       <div className="li-seg"><Seg label="Bereich" value={seg} onPick={pick}
-        options={[['fristen', <span key="f" className="seg-txt"><Icon name="clock" size={20} />Fristen</span>, 'Fristen'], ['team', <span key="t" className="seg-txt"><Icon name="users" size={20} />Themen</span>, 'Themen für Teamsitzung und ESL'], ['protokolle', <span key="p" className="seg-txt"><Icon name="pencil" size={20} />Protokolle</span>, 'Protokolle'], ['notizen', <span key="n" className="seg-txt"><Icon name="form" size={20} />Notizen</span>, 'Notizen']]} /></div>
-      {seg === 'fristen' ? <FristenListe ctx={ctx} /> : seg === 'team' ? <TeamSeite ctx={ctx} /> : seg === 'notizen' ? <NotizenSeite ctx={ctx} /> : <ProtokollBereich ctx={ctx} />}
+        options={[['fristen', <span key="f" className="seg-txt"><Icon name="clock" size={20} />Fristen</span>, 'Fristen'], ['team', <span key="t" className="seg-txt"><Icon name="users" size={20} />Themen</span>, 'Themen für Teamsitzung und ESL'], ['protokolle', <span key="p" className="seg-txt"><Icon name="pencil" size={20} />Protokolle</span>, 'Protokolle']]} /></div>
+      {seg === 'fristen' ? <FristenListe ctx={ctx} /> : seg === 'team' ? <TeamSeite ctx={ctx} /> : <ProtokollBereich ctx={ctx} />}
     </>
   );
 }
