@@ -1088,3 +1088,21 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .export-box { background: #F8FAFC; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .export-vorschau { white-space: pre-wrap; font: 12px/1.45 ui-monospace, monospace; max-height: 220px; overflow: auto; background: #fff; border-radius: 10px; padding: 8px; margin: 0; }
 .top-karte, .wv-box, .ki-box, .export-box, .tag-eingabe, .top-aufgabe { flex-shrink: 0; }
+/* Notizen */
+.notiz-gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.notiz-karte { display: flex; flex-direction: column; gap: 4px; text-align: left; background: #FFFDF5; border: 1.5px solid #F5E9C8; border-radius: 14px; padding: 10px 12px; font: inherit; color: inherit; min-height: 84px; min-width: 0; }
+.notiz-karte.pin { background: #FEF9C3; border-color: #FACC15; }
+.notiz-titel { font-weight: 800; font-size: 15px; overflow-wrap: anywhere; }
+.notiz-vorschau { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.notiz-fuss { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: auto; }
+.notiz-kopf { display: flex; gap: 8px; align-items: center; }
+.notiz-titel-input { font-weight: 700; font-size: 17px; }
+.notiz-kopf .icon-btn.an { background: #FEF3C7; }
+.notiz-text { min-height: 40dvh; height: 40dvh; font: inherit; font-size: 16px; line-height: 1.5; flex-shrink: 0; }
+.notiz-ansicht { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 16px; line-height: 1.5; flex-shrink: 0; overflow-wrap: anywhere; }
+.notiz-zeile { white-space: pre-wrap; }
+.notiz-check { display: flex; gap: 10px; align-items: flex-start; padding: 3px 0; }
+.notiz-check.an > span { text-decoration: line-through; opacity: .55; }
+.notiz-box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid #A8A29E; background: #fff; font-weight: 800; color: #15803D; line-height: 1; padding: 0; margin-top: 1px; }
+.notiz-check.an .notiz-box { border-color: #16A34A; background: #DCFCE7; }
+.notiz-todo { margin-left: auto; flex: none; font-size: 12px; border: 0; background: #EEF2FF; color: #4338CA; border-radius: 999px; padding: 3px 8px; font-weight: 700; }

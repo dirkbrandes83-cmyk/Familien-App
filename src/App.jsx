@@ -11,6 +11,7 @@ import Planen from './screens/Planen.jsx';
 import IcsEinfuegen from './screens/IcsEinfuegen.jsx';
 import { KlassenSeite } from './screens/Klasse.jsx';
 import { ProtokollEditor } from './screens/Protokolle.jsx';
+import { NotizEditor } from './screens/Notizen.jsx';
 import { StundenplanSeite, OrgaSeite } from './screens/ArbeitOrga.jsx';
 import { ArbeitHeuteSeite, ArbeitKalenderSeite, ArbeitTodosSeite, TerminSheet, TodoSheet } from './screens/Arbeit.jsx';
 import Mehr from './screens/Mehr.jsx';
@@ -102,6 +103,7 @@ function Shell({ me, members }) {
   const [modus, setModusRaw] = useState(() => merk('modus', 'privat'));
   const [ics, setIcs] = useState(false);
   const [protokoll, setProtokoll] = useState(null);
+  const [notiz, setNotiz] = useState(null);
   const [arbeitSheet, setArbeitSheet] = useState(null); // 'termin' | 'todo'
   const [zhSeg, setZhSeg] = useState('aemtchen');
   const [calSeg, setCalSeg] = useState('termine');
@@ -141,6 +143,7 @@ function Shell({ me, members }) {
     workKursnotizen: useTable('work_kursnotizen'),
     workAenderungen: useTable('work_aenderungen'),
     workTops: useTable('work_tops'),
+    workNotizen: useTable('work_notizen'),
     workBeschluesse: useTable('work_beschluesse'),
     workTopAufgaben: useTable('work_top_aufgaben'),
     workKlassen: useTable('work_klassen'),
@@ -161,6 +164,7 @@ function Shell({ me, members }) {
     openEvent: (ev, preset) => setEventEdit({ ev, preset }),
     openScan: () => setScan(true),
     openProtokoll: (x) => setProtokoll(x),
+    openNotiz: (x) => setNotiz(x),
     go: (t0, seg0) => {
       const [t, seg] = ALT[`${t0}:${seg0}`] || (ALT[t0] ? [ALT[t0][0], seg0 || ALT[t0][1]] : [t0, seg0]);
       setMehr(false); setPlus(false); setTab(t);
@@ -210,7 +214,7 @@ function Shell({ me, members }) {
         </div>
         {plus && !mehr && (
           <div className="plus-menu" role="menu">
-            {(arbeit ? [['cal', 'Termin Arbeit', () => setArbeitSheet('termin')], ['todo', 'To-do Arbeit', () => setArbeitSheet('todo')], ['copy', 'Kalender-Datei einfügen', () => setIcs(true)]] : [['cal', 'Termin', () => ctx.openEvent(null, { start_date: day })],
+            {(arbeit ? [['cal', 'Termin Arbeit', () => setArbeitSheet('termin')], ['todo', 'To-do Arbeit', () => setArbeitSheet('todo')], ['pencil', 'Notiz', () => setNotiz({})], ['copy', 'Kalender-Datei einfügen', () => setIcs(true)]] : [['cal', 'Termin', () => ctx.openEvent(null, { start_date: day })],
               ['cart', 'Einkauf', () => ctx.go('listen', 'einkauf')],
               ['todo', 'To-do', () => ctx.go('listen', 'vereinbaren')],
               ['bag', 'Besorgen', () => ctx.go('listen', 'besorgen')],
@@ -235,6 +239,7 @@ function Shell({ me, members }) {
           : aktiv === 'planen' ? <Planen ctx={ctx} seg={plSeg} setSeg={setPlSeg} />
           : <Listen ctx={ctx} seg={liSeg} setSeg={setLiSeg} />}
       </main>
+      {notiz && <NotizEditor key={notiz.n?.id || 'neu'} ctx={ctx} init={notiz} onClose={() => setNotiz(null)} />}
       {protokoll && <ProtokollEditor key={protokoll.p?.id || 'neu'} ctx={ctx} init={protokoll} onClose={() => setProtokoll(null)} />}
       {ics && <IcsEinfuegen ctx={ctx} arbeit={arbeit} onClose={() => setIcs(false)} />}
       {arbeitSheet === 'termin' && <TerminSheet ctx={ctx} ev={{ start_date: day }} onClose={() => setArbeitSheet(null)} />}

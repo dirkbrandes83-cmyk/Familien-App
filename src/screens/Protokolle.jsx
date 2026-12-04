@@ -240,7 +240,7 @@ function Aufgaben({ ctx }) {
 
 /* ---------- Schlagwort-Eingabe ---------- */
 
-function TagEingabe({ tags, setTags, vorschlag }) {
+export function TagEingabe({ tags, setTags, vorschlag }) {
   const [t, setT] = useState('');
   const add = (roh) => {
     const x = String(roh).replace(/^#/, '').trim().slice(0, 40);
