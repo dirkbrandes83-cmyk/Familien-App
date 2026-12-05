@@ -78,6 +78,20 @@ async function syncOne(db: any, sub: any, members: any[]) {
   const bis = addDays(today, 14);
   const imFenster = (e: any) => e && e.start_date >= today && e.start_date <= bis;
   const neu: any[] = [], weg: any[] = [], geaendert: [any, any][] = [];
+  // Manche Kalender (z. B. kalender.digital) vergeben neue UIDs für dieselben Termine.
+  // Dann den vorhandenen Termin umschlüsseln statt löschen + neu anlegen –
+  // sonst entstehen Fristen, Erinnerungen und Verknüpfungen doppelt.
+  const kk = (e: any) => `${e.start_date}|${String(e.title ?? "").trim()}|${String(e.from_time ?? "").slice(0, 5)}`;
+  const waisen = new Map<string, any>();
+  for (const h of have ?? []) if (!want.has(h.ext_uid) && !waisen.has(kk(h))) waisen.set(kk(h), h);
+  for (const [key, row] of want) {
+    if (haveMap.has(key)) continue;
+    const alt = waisen.get(kk(row));
+    if (!alt) continue;
+    waisen.delete(kk(row));
+    const { error: eu } = await db.from(T).update({ ext_uid: key }).eq("id", alt.id);
+    if (!eu) { haveMap.delete(alt.ext_uid); alt.ext_uid = key; haveMap.set(key, alt); }
+  }
   for (const [key, row] of want) {
     const h = haveMap.get(key);
     if (!h) {
