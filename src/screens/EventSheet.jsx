@@ -7,7 +7,7 @@ import { FAECHER, TEST_ARTEN, testTitle } from '../lib/tests.js';
 import { careFromEvent } from './Betreuung.jsx';
 import { istKindertermin, geschenkAuto } from '../lib/regeln.js';
 
-const REPS = ['keine', 'täglich', 'wöchentlich', 'alle 2 Wochen', 'monatlich', 'jährlich'];
+export const REPS = ['keine', 'täglich', 'wöchentlich', 'alle 2 Wochen', 'monatlich', 'jährlich'];
 
 export default function EventSheet({ ctx, ev, preset = {}, onClose }) {
   if (ev?.src === 'abo') return <AboEvent ctx={ctx} ev={ev} date={preset.date} onClose={onClose} />;

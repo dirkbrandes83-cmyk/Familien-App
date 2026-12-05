@@ -4,6 +4,7 @@ import { Icon, Check, Sheet, Swipe } from '../ui.jsx';
 import { StundenplanSeite, UnterrichtHeute, TagesLeiste, FristenHeute, TeamThemen, besprechungVon, themenVon, istStunde, offeneZahl, BESPRECHUNG, KursNotizen, UntisAenderungen, untisName, untisNamen } from './ArbeitOrga.jsx';
 import { FarbWahl, ABO_FARBEN } from './common.jsx';
 import { RuecklaufHeute } from './Klasse.jsx';
+import { REPS } from './EventSheet.jsx';
 import { restText, dringlich, stichtag, nachStichtag } from '../lib/arbeit.js';
 import { diffDays, addDays, mondayOf, parse, shortLabel, longLabel, hm, expand, WD, weekday, MONTHS } from '../lib/dates.js';
 import { Seg, useBreit } from '../ui.jsx';
@@ -440,7 +441,8 @@ export function TerminSheet({ ctx, ev: ev0, datum: datum0, onClose }) {
   const datum = datum0 || ev.start_date || ctx.day;
   const abo = !!ev.sub_id;
   const stunde = istStunde(ctx, ev);
-  const [f, setF] = useState({ title: ev.title ?? '', start_date: ev.start_date ?? ctx.day, all_day: !!ev.all_day, from_time: ev.from_time ? hm(ev.from_time) : '', to_time: ev.to_time ? hm(ev.to_time) : '', note: ev.note ?? '', familie: !!ev.familie, art: neu ? null : besprechungVon(ev) });
+  const [f, setF] = useState({ title: ev.title ?? '', start_date: ev.start_date ?? ctx.day, all_day: !!ev.all_day, from_time: ev.from_time ? hm(ev.from_time) : '', to_time: ev.to_time ? hm(ev.to_time) : '', note: ev.note ?? '', familie: !!ev.familie, art: neu ? null : besprechungVon(ev), rep: ev.rep || 'keine', rep_until: ev.rep_until || '' });
+  const [frageLoeschen, setFrageLoeschen] = useState(false);
   const [vorab, setVorab] = useState([]); // bei neuen Terminen: Erinnerungen, die beim Speichern angelegt werden
   const set = (p) => setF((x) => ({ ...x, ...p }));
   const ok = f.title.trim() && f.start_date && (f.all_day || f.from_time);
@@ -454,7 +456,7 @@ export function TerminSheet({ ctx, ev: ev0, datum: datum0, onClose }) {
   const speichern = async () => {
     if (abo) { onClose(); return; }
     if (!ok) return;
-    const row = { title: f.title.trim().slice(0, 200), start_date: f.start_date, all_day: f.all_day, from_time: f.all_day ? null : f.from_time, to_time: f.all_day || !f.to_time ? null : f.to_time, note: f.note.trim(), familie: f.familie, besprechung: f.art || (neu ? null : 'keine') };
+    const row = { title: f.title.trim().slice(0, 200), start_date: f.start_date, all_day: f.all_day, from_time: f.all_day ? null : f.from_time, to_time: f.all_day || !f.to_time ? null : f.to_time, note: f.note.trim(), familie: f.familie, besprechung: f.art || (neu ? null : 'keine'), rep: f.rep, rep_until: f.rep !== 'keine' && f.rep_until ? f.rep_until : null };
     const res = neu ? await run(supabase.from('work_events').insert({ ...row, owner: ctx.me.id }).select('id').single(), ctx.fail) : await run(supabase.from('work_events').update(row).eq('id', ev.id), ctx.fail);
     if (!res) return;
     if (neu && vorab.length) {
@@ -463,14 +465,19 @@ export function TerminSheet({ ctx, ev: ev0, datum: datum0, onClose }) {
     }
     ctx.data.workEvents.reload(); ctx.data.events.reload(); onClose();
   };
-  const loesch = async () => {
-    if (await run(supabase.from('work_events').delete().eq('id', ev.id), ctx.fail)) { ctx.data.workEvents.reload(); ctx.data.events.reload(); ctx.say('Termin gelöscht'); onClose(); }
+  const serie = !neu && ev.rep && ev.rep !== 'keine';
+  const loesch = async (nurDieser) => {
+    const ok = nurDieser
+      ? await run(supabase.from('work_events').update({ exdates: [...(ev.exdates || []), datum] }).eq('id', ev.id), ctx.fail)
+      : await run(supabase.from('work_events').delete().eq('id', ev.id), ctx.fail);
+    if (ok) { ctx.data.workEvents.reload(); ctx.data.events.reload(); ctx.say(nurDieser ? `Termin am ${shortLabel(datum)} gelöscht` : serie ? 'Ganze Serie gelöscht' : 'Termin gelöscht'); onClose(); }
   };
   return (
     <Sheet title={neu ? 'Arbeitstermin' : stunde ? untisName(untisNamen(ctx), ev.title) : abo ? ev.title : longLabel(datum)} onClose={onClose}
       actions={<>
         {abo ? <button className="btn" onClick={onClose}>Fertig</button> : <button className="btn" disabled={!ok} onClick={speichern}>{neu ? 'Eintragen' : 'Speichern'}</button>}
-        {!neu && !abo && <button className="ein-del" onClick={loesch}><Icon name="trash" size={16} />Löschen</button>}
+        {!neu && !abo && !frageLoeschen && <button className="ein-del" onClick={() => (serie ? setFrageLoeschen(true) : loesch(false))}><Icon name="trash" size={16} />Löschen</button>}
+        {frageLoeschen && <div className="two"><button className="btn danger" onClick={() => loesch(true)}>Nur am {shortLabel(datum)}</button><button className="btn danger" onClick={() => loesch(false)}>Ganze Serie</button></div>}
       </>}>
       {abo ? (
         <div className="small" style={{ fontSize: 15 }}>
@@ -489,6 +496,17 @@ export function TerminSheet({ ctx, ev: ev0, datum: datum0, onClose }) {
               <label className="field"><span>Bis</span><input className="input" type="time" value={f.to_time} onChange={(e) => set({ to_time: e.target.value })} /></label>
             </div>
           )}
+          <div className="two">
+            <label className="field"><span>Wiederholen</span>
+              <select className="input" value={f.rep} onChange={(e) => set({ rep: e.target.value })}>
+                {REPS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </label>
+            {f.rep !== 'keine'
+              ? <label className="field"><span>Bis (optional)</span><input className="input" type="date" value={f.rep_until} min={f.start_date} onChange={(e) => set({ rep_until: e.target.value })} /></label>
+              : <div />}
+          </div>
+          {serie && <div className="small">Änderungen gelten für die ganze Serie.</div>}
           <label className="toggle-row">
             <span><span style={{ fontWeight: 600 }}>Für die Familie wichtig</span><span className="small" style={{ display: 'block' }}>Erscheint dann auch im Familienkalender (bei dir)</span></span>
             <input type="checkbox" checked={f.familie} onChange={(e) => set({ familie: e.target.checked })} style={{ width: 24, height: 24 }} />

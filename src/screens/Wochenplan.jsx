@@ -77,7 +77,7 @@ export default function Wochenplan({ ctx, days, station, onKiste, kompakt, ohneL
           <button key={d} className={d === zeigen[0] ? 'on' : ''} onClick={() => setTag(d)}>{d === ctx.day ? 'Heute' : WDL[weekday(d)]}</button>
         ))}</div>
       )}
-      {edit && <div className="small">„+“ legt Bausteine, To-dos oder Ideen in einen Abschnitt. Unterstrichenes oder die Namen antippen, um zu verschieben oder zu ändern, wer dabei ist.</div>}
+      {edit && <div className="small">„+“ legt Bausteine, To-dos oder Ideen in einen Abschnitt, „×“ nimmt sie wieder raus. Unterstrichenes antippen, um zu verschieben oder zu ändern, wer dabei ist.</div>}
       <div className={station && !nebeneinander ? '' : 'wp-days'}>
         {zeigen.map((d) => {
           const p = tagesplan({
@@ -107,6 +107,7 @@ export default function Wochenplan({ ctx, days, station, onKiste, kompakt, ohneL
                               : <Icon name={i.aufgabe.art === 'besorgen' ? 'bag' : 'todo'} size={18} />}
                             {edit ? <button className="wp-txt" onClick={() => setEintrag(i.aufgabe)}>{i.time ? <b>{i.time} </b> : null}{i.text}</button> : <span>{i.time ? <b>{i.time} </b> : null}{i.text}</span>}
                             <Dabei ctx={ctx} ids={i.dabei} big={station} onEdit={edit ? () => setEintrag(i.aufgabe) : null} />
+                            {edit && <button className="wp-x" aria-label={`${i.text} aus dem Wochenende nehmen`} onClick={() => todoRaus(ctx, i.aufgabe)}><Icon name="x" size={14} /></button>}
                           </div>
                         ) : (
                         <div key={n} className={`wp-item ${i.art}${i.idee ? ' idee' : ''}`}>
@@ -116,6 +117,7 @@ export default function Wochenplan({ ctx, days, station, onKiste, kompakt, ohneL
                             : <span>{i.time ? <b>{i.time} </b> : null}{i.art === 'essen' ? `Abendessen: ${i.text}` : i.text}{i.art === 'aemtchen' && ctx.member(i.who) ? <span className="wp-who"> · {ctx.member(i.who).name}</span> : null}</span>}
                           {i.art !== 'aemtchen' && <Dabei ctx={ctx} ids={i.dabei} big={station} onEdit={edit && dabeiAenderbar(i) ? () => setMove({ item: i, date: d, slot: a.id }) : null} />}
                           {edit && i.row && <button className="wp-x" aria-label={`${i.text} entfernen`} onClick={() => entfernen(ctx, i.row)}><Icon name="x" size={14} /></button>}
+                          {edit && i.idee && i.ev && <button className="wp-x" aria-label={`${i.text} wieder aus dem Wochenende nehmen`} onClick={() => ideeRaus(ctx, i.ev)}><Icon name="x" size={14} /></button>}
                           {edit && i.rahmen && <button className="wp-x" aria-label={`${i.text} nicht mehr jede Woche`} title="jede Woche – entfernen" onClick={() => rahmenWeg(ctx, i.rahmen)}><Icon name="repeat" size={14} /><Icon name="x" size={14} /></button>}
                         </div>
                         )
@@ -148,6 +150,23 @@ async function entfernen(ctx, row, text = row.text) {
   const ok = await run(supabase.from('we_plan').delete().eq('id', row.id), ctx.fail);
   if (ok) ctx.say(`${text} entfernt`, () => run(supabase.from('we_plan').insert(row), ctx.fail).then(() => ctx.data.wePlan.reload()));
   else ctx.data.wePlan.reload();
+}
+
+// Eingeplante Idee wieder rausnehmen: Termin löschen, Idee bleibt in der Kiste
+async function ideeRaus(ctx, ev) {
+  ctx.data.events.local?.((rows) => rows.filter((x) => x.id !== ev.id));
+  await run(supabase.from('weekend_log').delete().eq('event_id', ev.id), ctx.fail);
+  const ok = await run(supabase.from('events').delete().eq('id', ev.id), ctx.fail);
+  ctx.data.events.reload?.(); ctx.data.weekendLog?.reload?.();
+  if (ok) ctx.say(`${ev.title} ist wieder raus – die Idee bleibt in der Kiste`);
+}
+// To-do/Besorgen aus dem Wochenende nehmen: bleibt in der Liste, nur ohne Tag
+async function todoRaus(ctx, a) {
+  const data = a.tabelle === 'buy_items' ? ctx.data.buy : ctx.data.inbox;
+  const patch = { am: null, um: null, abschnitt: null };
+  data.local((rows) => rows.map((x) => (x.id === a.row.id ? { ...x, ...patch } : x)));
+  const ok = await run(supabase.from(a.tabelle).update(patch).eq('id', a.row.id), ctx.fail);
+  if (ok) ctx.say(`${a.text} steht wieder ohne Tag in der Liste`); else data.reload();
 }
 
 // Baustein, To-do, feste Bausteine und eingeplante Ideen in einen anderen Abschnitt oder Tag schieben
@@ -190,6 +209,10 @@ function Verschieben({ ctx, days, item, date, slot, onClose }) {
       {fest && <div className="small" style={{ marginBottom: 10 }}>Das ist ein fester Baustein – Änderungen gelten für jedes Wochenende.</div>}
       {zeitFest && <div className="small" style={{ marginBottom: 10 }}>Uhrzeit und Tag änderst du im Kalender.</div>}
       <button className="btn" disabled={!ort && !dabeiNeu} onClick={save}>Speichern</button>
+      {item.row && <button className="ein-del" onClick={() => { entfernen(ctx, item.row); onClose(); }}><Icon name="trash" size={16} />Aus dem Wochenende nehmen</button>}
+      {fest && <button className="ein-del" onClick={() => { rahmenWeg(ctx, item.rahmen); onClose(); }}><Icon name="trash" size={16} />Nicht mehr jedes Wochenende</button>}
+      {item.idee && item.ev && <button className="ein-del" onClick={() => { ideeRaus(ctx, item.ev); onClose(); }}><Icon name="trash" size={16} />Aus dem Wochenende nehmen</button>}
+      {zeitFest && item.ev && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => { onClose(); ctx.openEvent(item.ev); }}><Icon name="cal" size={16} />Im Kalender öffnen (ändern, wiederholen, löschen)</button>}
     </Overlay>
   );
 }
