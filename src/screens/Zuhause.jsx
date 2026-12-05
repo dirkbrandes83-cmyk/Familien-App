@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase, run, learnedSections } from '../data.js';
-import { Icon, Check, Sheet, Seg, ChipPick, Swipe } from '../ui.jsx';
+import { Icon, Check, Sheet, Seg, ChipPick, Swipe, SegLabel } from '../ui.jsx';
 import Stundenplan from './Stundenplan.jsx';
 import { addDays, mondayOf, longLabel, parse, WD, weekday, MONTHS, shortLabel } from '../lib/dates.js';
 import { sectionOf, splitNames } from '../lib/shop.js';
@@ -35,7 +35,11 @@ export function Bin({ id, size = 22 }) {
 export default function Zuhause({ ctx, seg, setSeg }) {
   return (
     <>
-      <Seg label="Bereich" value={seg} onPick={setSeg} options={[['aemtchen', 'Ämtchen'], ['haushalt', 'Haushalt'], ['stundenplan', 'Stundenplan']]} />
+      <div className="li-seg"><Seg label="Bereich" value={seg} onPick={setSeg} options={[
+        ['aemtchen', <SegLabel icon="broom" text="Ämtchen" />, 'Ämtchen'],
+        ['haushalt', <SegLabel icon="house" text="Haushalt" />, 'Haushalt'],
+        ['stundenplan', <SegLabel icon="clock" text="Stundenplan" />, 'Stundenplan'],
+      ]} /></div>
       {seg === 'haushalt' ? <Haushalt ctx={ctx} /> : seg === 'stundenplan' ? <Stundenplan ctx={ctx} /> : <Aemtchen ctx={ctx} />}
     </>
   );

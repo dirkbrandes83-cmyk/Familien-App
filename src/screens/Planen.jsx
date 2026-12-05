@@ -6,7 +6,7 @@ import Dauerkarten from './Dauerkarten.jsx';
 import { Essen } from './Zuhause.jsx';
 import { CheckinVerlauf } from './Mehr.jsx';
 import { weekendDays } from '../lib/wochenende.js';
-import { ChipLeiste } from '../ui.jsx';
+import { Seg, SegLabel } from '../ui.jsx';
 
 // Planen: alles, was man vorausdenkt – Wochenende, Essen, Geschenke, Check-in, Werder
 const BEREICHE = [
@@ -23,7 +23,7 @@ export default function Planen({ ctx, seg: seg0, setSeg }) {
   const seg = sichtbar.some((b) => b[0] === seg0) ? seg0 : 'wochenende';
   return (
     <>
-      <ChipLeiste label="Bereich" value={seg} onPick={setSeg} options={sichtbar.map(([id, label, icon]) => [id, label, icon])} />
+      <div className="li-seg"><Seg label="Bereich" value={seg} onPick={setSeg} options={sichtbar.map(([id, label, icon]) => [id, <SegLabel key={id} icon={icon} text={label} />, label])} /></div>
       {seg === 'wochenende' && <><Wochenplan ctx={ctx} days={weekendDays(ctx.day)} onKiste={() => document.querySelector('.wk')?.scrollIntoView({ behavior: 'smooth' })} /><Ideenkiste ctx={ctx} /></>}
       {seg === 'essen' && <Essen ctx={ctx} />}
       {seg === 'geschenke' && <Geschenke ctx={ctx} />}

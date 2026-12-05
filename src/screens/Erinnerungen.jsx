@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase, run } from '../data.js';
-import { Icon, Check, Swipe, Sheet, Seg, ChipPick, CatIcon } from '../ui.jsx';
+import { Icon, Check, Swipe, Sheet, Seg, ChipPick, CatIcon, SegLabel } from '../ui.jsx';
 import { addDays, diffDays, longLabel, shortLabel, WD } from '../lib/dates.js';
 import { packList, packDay, ausgeblendet } from './common.jsx';
 import Einkauf from './Einkauf.jsx';
@@ -40,9 +40,6 @@ function Bedienhinweis() {
       <button className="icon-btn" style={{ border: 'none' }} aria-label="Hinweis schließen" onClick={weg}><Icon name="x" size={16} /></button>
     </div>
   );
-}
-function SegLabel({ icon, text, n }) {
-  return <span className="seg-txt" aria-hidden="true"><span style={{ position: 'relative' }}><Icon name={icon} size={20} />{n ? <span className="seg-n2">{n}</span> : null}</span>{text}</span>;
 }
 
 const ART = { mit: 'Mitbringen', an: 'Steht an', bes: 'Besonderheit' };

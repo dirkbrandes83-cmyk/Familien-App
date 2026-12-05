@@ -134,6 +134,11 @@ export function Seg({ options, value, onPick, label }) {
   );
 }
 
+// Segment-Beschriftung wie in Listen: Symbol, darunter Name, Zahl als Punkt am Symbol
+export function SegLabel({ icon, text, n }) {
+  return <span className="seg-txt" aria-hidden="true"><span style={{ position: 'relative' }}><Icon name={icon} size={20} />{n ? <span className="seg-n2">{n}</span> : null}</span>{text}</span>;
+}
+
 // Scrollbare Chip-Leiste statt zu vieler Segmente (passt auch auf 360 px)
 export function ChipLeiste({ options, value, onPick, label }) {
   return (

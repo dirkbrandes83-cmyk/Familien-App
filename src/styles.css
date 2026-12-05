@@ -1217,3 +1217,4 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
   .tab { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 0 14px; font-size: 16px; }
   .tab .dot { position: static; margin-left: auto; }
 }
+@media (max-width: 380px) { .li-seg .seg button { padding: 6px 0; overflow: visible; } .li-seg .seg-txt { font-size: 12px; letter-spacing: -0.6px; } .li-seg .seg-txt, .li-seg .seg button span { overflow: visible; text-overflow: clip; } }
