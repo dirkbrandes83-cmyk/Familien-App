@@ -71,7 +71,7 @@ function WhatsApp({ text, onClose }) {
   );
 }
 
-export function DkListe({ seite, spiele, preis, onAktion, members, onWer, busy, termineAm, teilLink }) {
+export function DkListe({ seite, spiele, preis, onAktion, members, onWer, busy, termineAm, teilLink, preisEditor }) {
   const [wa, setWa] = useState(null); // { id, text } nach einem Wunsch
   const [alle, setAlle] = useState(false);
   const [offen, setOffen] = useState(null); // Spiel, für das gerade ein Wunsch gewählt wird
@@ -118,9 +118,11 @@ export function DkListe({ seite, spiele, preis, onAktion, members, onWer, busy, 
               </tbody>
             </table>
             <div className="small">{euro(k.proSpiel)} pro Spiel ({euro(preis)} ÷ {k.gesamt} Heimspiele). Weitergegebene Spiele zahlt die Seite, die weitergibt; Ticketbörse-Spiele zählen für Eika & Jan.</div>
+            {preisEditor}
           </div>
           </details>
         )}
+        {!(preis > 0) && preisEditor}
         {fuerMich > 0 && <div className="dk-hinweis"><Icon name="bell" size={16} /> {fuerMich} {fuerMich === 1 ? 'Wunsch wartet' : 'Wünsche warten'} auf eure Bestätigung</div>}
       </section>
 
@@ -312,12 +314,6 @@ export default function Dauerkarten({ ctx, onBack }) {
       <section className="card dk-setup">
         <div className="card-title">Werder-Dauerkarten · 2 Plätze</div>
         <div className="dk-row">
-          <span><b>Gesamtpreis</b> (beide Karten)</span>
-          {preisEdit === null
-            ? <button className="btn ghost small" style={{ width: 'auto' }} onClick={() => setPreisEdit(st.preis || '')}>{st.preis ? euro(st.preis) : 'eintragen'}</button>
-            : <span className="dk-preis"><input className="input" inputMode="decimal" value={preisEdit} onChange={(e) => setPreisEdit(e.target.value)} placeholder="z. B. 810" autoFocus /><button className="btn small" style={{ width: 'auto' }} onClick={preisSpeichern}>OK</button></span>}
-        </div>
-        <div className="dk-row">
           <span><b>Link für Eika & Jan</b><br /><span className="small">Ohne Anmeldung – sie sehen nur diese Liste.</span></span>
           {link === null ? null : link ? <button className="btn small" style={{ width: 'auto' }} onClick={teilen}>Teilen</button>
             : <button className="btn small" style={{ width: 'auto' }} onClick={linkErstellen}>Link erstellen</button>}
@@ -327,6 +323,9 @@ export default function Dauerkarten({ ctx, onBack }) {
         : spiele.length === 0 ? <div className="empty">Die Heimspiele werden morgens um 6 Uhr geholt.</div>
           : <DkListe seite="wir" spiele={spiele} preis={st.preis} onAktion={onAktion} members={ctx.members} onWer={onWer} busy={busy}
             teilLink={url}
+            preisEditor={preisEdit === null
+              ? <button className="btn ghost small" style={{ width: 'auto', alignSelf: 'flex-start' }} onClick={() => setPreisEdit(st.preis || '')}>{st.preis ? 'Gesamtpreis ändern' : 'Gesamtpreis eintragen (beide Karten)'}</button>
+              : <span className="dk-preis"><input className="input" inputMode="decimal" value={preisEdit} onChange={(e) => setPreisEdit(e.target.value)} placeholder="z. B. 810" autoFocus aria-label="Gesamtpreis beide Karten" /><button className="btn small" style={{ width: 'auto' }} onClick={preisSpeichern}>OK</button></span>}
             termineAm={(d) => expand(ctx.data.events.rows.filter((e) => !String(e.ext_uid || '').startsWith('dk:')), d, d)} />}
     </>
   );
