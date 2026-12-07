@@ -1218,3 +1218,6 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
   .tab .dot { position: static; margin-left: auto; }
 }
 @media (max-width: 380px) { .li-seg .seg button { padding: 6px 0; overflow: visible; } .li-seg .seg-txt { font-size: 12px; letter-spacing: -0.6px; } .li-seg .seg-txt, .li-seg .seg button span { overflow: visible; text-overflow: clip; } }
+.pdf-karte { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #EEF2FF; color: #3730A3; flex-shrink: 0; }
+.pdf-info { display: flex; flex-direction: column; min-width: 0; color: var(--ink); }
+.pdf-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }

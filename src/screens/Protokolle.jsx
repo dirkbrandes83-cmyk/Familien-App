@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, run } from '../data.js';
 import { Icon, Check, Sheet, Seg } from '../ui.jsx';
 import { shortLabel, longLabel } from '../lib/dates.js';
@@ -567,50 +567,52 @@ export function protokollText(kopf, tops, ichName = 'ich') {
   return z.join('\n');
 }
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function druckHtml(kopf, tops, ichName = 'ich') {
-  const wer = (w) => (w === ICH ? ichName : w);
-  const da = kuerzelListe(kopf.teilnehmer), weg = kuerzelListe(kopf.abwesend);
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(kopf.titel)} ${esc(kopf.datum)}</title>
-<style>body{font:13px/1.45 -apple-system,system-ui,sans-serif;color:#1c1917;margin:24mm 18mm}h1{font-size:20px;margin:0 0 4px}.meta{color:#57534e;margin-bottom:14px}
-h2{font-size:15px;margin:18px 0 4px;border-bottom:1px solid #e7e5e4;padding-bottom:3px}.tag{display:inline-block;font-size:11px;background:#f1f5f9;border-radius:6px;padding:0 5px;margin-left:4px;color:#334155}
-.n{white-space:pre-wrap}.b{margin:4px 0;padding-left:8px;border-left:3px solid #16a34a}.a{margin:4px 0;padding-left:8px;border-left:3px solid #d97706}.v{color:#b45309;font-size:12px}
-@page{size:A4;margin:0}</style></head><body>
-<h1>${esc(kopf.titel)}</h1>
-<div class="meta">${esc(longLabel(kopf.datum))}${kopf.art && kopf.art !== 'sonst' ? ` · ${esc(ARTEN[kopf.art])}` : ''}<br>
-${da.length ? `Anwesend: ${esc(da.join(', '))}<br>` : ''}${weg.length ? `Abwesend: ${esc(weg.join(', '))}<br>` : ''}${kopf.protokollant ? `Protokoll: ${esc(wer(kopf.protokollant))}` : ''}</div>
-${tops.map((t, i) => `<h2>TOP ${i + 1}: ${esc(t.titel || 'Ohne Titel')}${t.schlagworte.map((s) => `<span class="tag">#${esc(s)}</span>`).join('')}</h2>
-${t.status === 'vertagt' ? '<div class="v">vertagt</div>' : ''}${t.notizen.trim() ? `<div class="n">${esc(t.notizen.trim())}</div>` : ''}
-${t.beschluesse.filter((b) => b.text.trim()).map((b) => `<div class="b"><b>Beschluss:</b> ${esc(b.text)}</div>`).join('')}
-${t.aufgaben.filter((a) => a.text.trim()).map((a) => `<div class="a"><b>Aufgabe:</b> ${esc(a.text)} <i>(${esc(wer(a.wer))}${a.frist ? `, bis ${esc(datumKurz(a.frist))}` : ''})</i></div>`).join('')}`).join('')}
-${kopf.text?.trim() ? `<h2>Notizen</h2><div class="n">${esc(kopf.text.trim())}</div>` : ''}
-</body></html>`;
-}
-
 function ExportBox({ ctx, text, kopf, tops }) {
   const [kopiert, setKopiert] = useState(false);
-  const teilen = async () => {
-    try { await navigator.share({ title: `Protokoll ${kopf.titel}`, text }); } catch { /* abgebrochen */ }
+  const [pdf, setPdf] = useState(null); // { file, url } – vorab erzeugt, damit „Teilen“ direkt beim Tippen klappt (iOS)
+  const [fehler, setFehler] = useState('');
+  const box = useRef(null);
+  // Die Box steht oben im Blatt, der Knopf unten: beim Öffnen hinscrollen, sonst sieht man nichts
+  useEffect(() => { box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, []);
+  useEffect(() => {
+    let weg = false; let url = null;
+    setFehler('');
+    const t = setTimeout(() => import('../lib/protokollPdf.js')
+      .then(({ protokollPdf, pdfName }) => protokollPdf({ kopf, tops, ichName: ctx.me.name, artName: kopf.art && kopf.art !== 'sonst' ? ARTEN[kopf.art] : '' })
+        .then((blob) => { if (weg) return; url = URL.createObjectURL(blob); setPdf({ file: new File([blob], pdfName(kopf), { type: 'application/pdf' }), url }); }))
+      .catch(() => { if (!weg) setFehler('PDF konnte nicht erstellt werden.'); }), 350);
+    return () => { weg = true; clearTimeout(t); if (url) URL.revokeObjectURL(url); };
+  }, [kopf, tops, ctx.me.name]);
+  const kannDateiTeilen = pdf && navigator.canShare?.({ files: [pdf.file] });
+  const pdfTeilen = async () => {
+    try { await navigator.share({ files: [pdf.file], title: pdf.file.name }); } catch (e) { if (e?.name !== 'AbortError') laden(); }
   };
+  const laden = () => {
+    const a = document.createElement('a');
+    a.href = pdf.url; a.download = pdf.file.name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  const ansehen = () => { window.open(pdf.url, '_blank') || laden(); };
+  const textTeilen = async () => { try { await navigator.share({ title: `Protokoll ${kopf.titel}`, text }); } catch { /* abgebrochen */ } };
   const kopieren = async () => { try { await navigator.clipboard.writeText(text); setKopiert(true); } catch { ctx.fail('Kopieren ging nicht.'); } };
   const mail = () => { window.location.href = `mailto:?subject=${encodeURIComponent(`Protokoll ${kopf.titel} ${datumKurz(kopf.datum)}`)}&body=${encodeURIComponent(text)}`; };
-  const pdf = () => {
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(druckHtml(kopf, tops, ctx.me.name)); f.contentDocument.close();
-    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { ctx.fail('Drucken ging nicht.'); } setTimeout(() => f.remove(), 2000); }, 300);
-  };
   return (
-    <div className="export-box">
-      <div className="chips">
-        {navigator.share && <button type="button" className="btn small" onClick={teilen}>Teilen …</button>}
-        <button type="button" className="btn ghost small" onClick={kopieren}>{kopiert ? 'Kopiert ✓' : 'Text kopieren'}</button>
-        <button type="button" className="btn ghost small" onClick={mail}>Als Mail</button>
-        <button type="button" className="btn ghost small" onClick={pdf}>PDF / Drucken</button>
+    <div className="export-box" ref={box}>
+      <div className="pdf-karte">
+        <Icon name="form" size={28} />
+        <div className="pdf-info"><b>{pdf ? pdf.file.name : 'PDF wird erstellt …'}</b><span className="small">{fehler || (pdf ? `${Math.max(1, Math.round(pdf.file.size / 1024))} KB · A4` : '')}</span></div>
       </div>
-      <pre className="export-vorschau">{text}</pre>
-      <div className="small">Beim PDF im Druckdialog „Teilen“ bzw. „Als PDF sichern“ wählen. Gespeichert wird beim Export nichts – dafür „Speichern“.</div>
+      <div className="chips">
+        {kannDateiTeilen
+          ? <button type="button" className="btn small" disabled={!pdf} onClick={pdfTeilen}>PDF teilen / sichern …</button>
+          : <button type="button" className="btn small" disabled={!pdf} onClick={laden}>PDF herunterladen</button>}
+        <button type="button" className="btn ghost small" disabled={!pdf} onClick={ansehen}>PDF ansehen</button>
+      </div>
+      <div className="chips">
+        {navigator.share && <button type="button" className="btn ghost small" onClick={textTeilen}>Text teilen …</button>}
+        <button type="button" className="btn ghost small" onClick={kopieren}>{kopiert ? 'Kopiert ✓' : 'Text kopieren'}</button>
+        <button type="button" className="btn ghost small" onClick={mail}>Als Mail (Text)</button>
+      </div>
+      <div className="small">Über „PDF teilen“ kannst du das Protokoll in Dateien sichern, per Mail anhängen oder per AirDrop schicken. Es zeigt den zuletzt eingetippten Stand – gespeichert wird dabei nichts, dafür „Speichern“.</div>
     </div>
   );
 }
