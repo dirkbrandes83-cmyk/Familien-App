@@ -1238,3 +1238,40 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .top-sort-titel { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-nr.klein { width: 28px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
 .top-sort .icon-btn:disabled { opacity: .3; }
+/* Urlaubs-Packlisten */
+.ur-karte { display: flex; flex-direction: column; gap: 8px; text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; flex-shrink: 0; }
+.ur-karte-kopf { display: flex; align-items: center; gap: 12px; }
+.ur-karte-kopf > svg:first-child { color: var(--teal); flex: none; }
+.ur-balken { display: block; height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.ur-balken > span { display: block; height: 100%; background: #15803D; border-radius: 4px; transition: width .3s; }
+.ur-balken.gross { height: 10px; }
+.ur-kopf { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ur-kopf .row-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ur-titel { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ur-menu .row { width: 100%; gap: 10px; font-weight: 600; }
+.ur-stand { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.ur-person { flex: none; width: 26px; height: 26px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+.ur-person.klein { width: 22px; height: 22px; border-radius: 11px; font-size: 12px; }
+.ur-person.alle { background: var(--chip); color: var(--ink2); }
+.cl-chip .ur-person { margin-left: -6px; }
+.ur-status { display: flex; border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.ur-status button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 4px; border: 0; border-left: 1.5px solid var(--border); background: var(--card); color: var(--ink2); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.ur-status button:first-child { border-left: 0; }
+.ur-status button.on { background: var(--ink); color: #fff; }
+.ur-status button.besorgen.on { background: var(--warn); }
+.ur-status button.eingepackt.on { background: #15803D; }
+.ur-n { font-size: 12px; opacity: .7; }
+.ur-neu { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.ur-neu-zeile { display: flex; gap: 8px; }
+.ur-neu-zeile .input { flex: 1 1 auto; min-width: 0; }
+.ur-neu-zeile .btn { width: 50px; padding: 0; flex: none; }
+.ur-wahl { display: inline-flex; align-items: center; gap: 6px; }
+.ur-kat { display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: .4px; color: var(--ink2); }
+.ur-kat .small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ur-zeile.eingepackt .row-title { text-decoration: line-through; color: var(--muted); }
+.ur-besorgen { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-width: 36px; justify-content: center; padding: 0 8px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--muted); font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+.ur-besorgen.on { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn); }
+.ur-status.mit-zahl button { flex-direction: column; gap: 0; min-height: 50px; line-height: 1.15; }
+.ur-status.mit-zahl .ur-n { font-size: 12px; font-weight: 600; }
+.ur-besorgen:not(.on) { border-color: transparent; background: transparent; color: var(--muted2); }
+.ur-besorgen-platz { flex: none; width: 36px; }

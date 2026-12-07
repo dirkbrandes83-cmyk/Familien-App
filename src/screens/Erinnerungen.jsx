@@ -5,16 +5,20 @@ import { addDays, diffDays, longLabel, shortLabel, WD } from '../lib/dates.js';
 import { packList, packDay, ausgeblendet } from './common.jsx';
 import Einkauf from './Einkauf.jsx';
 import EigeneListen from './EigeneListen.jsx';
+import Urlaub from './Urlaub.jsx';
 import { EintragSheet, amText } from './Eintrag.jsx';
 
 // Listen: alles zum Abhaken an einem Ort – Einkauf, Besorgen, To-dos, Mitnehmen
-const SEGS = ['einkauf', 'besorgen', 'vereinbaren', 'mitnehmen', 'eigene'];
+const SEGS = ['einkauf', 'besorgen', 'vereinbaren', 'mitnehmen', 'urlaub', 'eigene'];
 export default function Listen({ ctx, seg: seg0, setSeg }) {
   const aus = ausgeblendet();
   const seg = SEGS.includes(seg0) && (!aus.has(seg0)) ? seg0 : 'einkauf';
   const shopN = ctx.data.shop.rows.filter((r) => !r.done).length;
   const inboxN = ctx.data.inbox.rows.filter((r) => !r.done_at).length;
   const buyN = ctx.data.buy.rows.filter((r) => !r.done).length;
+  // Zahl nur, solange eine Reise bevorsteht (höchstens 14 Tage vorher)
+  const baldReisen = new Set(ctx.data.reisen.rows.filter((r) => !r.archiviert && r.start_date && r.start_date >= ctx.day && r.start_date <= addDays(ctx.day, 14)).map((r) => r.id));
+  const urlaubN = ctx.data.urlaubPack.rows.filter((i) => baldReisen.has(i.reise_id) && i.status !== 'eingepackt').length;
   return (
     <>
       <div className="li-seg"><Seg label="Liste" value={seg} onPick={setSeg} options={[
@@ -22,10 +26,11 @@ export default function Listen({ ctx, seg: seg0, setSeg }) {
         ['besorgen', <SegLabel icon="bag" text="Besorgen" n={buyN} />, `Besorgen${buyN ? `, ${buyN} offen` : ''}`],
         ['vereinbaren', <SegLabel icon="todo" text="To-dos" n={inboxN} />, `To-dos${inboxN ? `, ${inboxN} offen` : ''}`],
         ['mitnehmen', <SegLabel icon="backpack" text="Mitnehmen" />, 'Mitnehmen'],
+        ['urlaub', <SegLabel icon="suitcase" text="Urlaub" n={urlaubN} />, `Urlaub${urlaubN ? `, ${urlaubN} einzupacken` : ''}`],
         ['eigene', <SegLabel icon="list" text="Eigene" />, 'Eigene Listen'],
       ].filter(([id]) => !aus.has(id) || id === seg)} /></div>
       <Bedienhinweis />
-      {seg === 'eigene' ? <EigeneListen ctx={ctx} /> : seg === 'einkauf' ? <Einkauf ctx={ctx} /> : seg === 'mitnehmen' ? <Mitnehmen ctx={ctx} /> : seg === 'vereinbaren' ? <Vereinbaren ctx={ctx} /> : <Besorgen ctx={ctx} />}
+      {seg === 'eigene' ? <EigeneListen ctx={ctx} /> : seg === 'urlaub' ? <Urlaub ctx={ctx} /> : seg === 'einkauf' ? <Einkauf ctx={ctx} /> : seg === 'mitnehmen' ? <Mitnehmen ctx={ctx} /> : seg === 'vereinbaren' ? <Vereinbaren ctx={ctx} /> : <Besorgen ctx={ctx} />}
     </>
   );
 }

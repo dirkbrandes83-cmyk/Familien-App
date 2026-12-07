@@ -78,6 +78,8 @@ export function useHomeTables() {
     ideaVotes: useTable('idea_votes', (r) => `${r.idea_id}|${r.member}`),
     weekendLog: useTable('weekend_log'),
     wePlan: useTable('we_plan'),
+    reisen: useTable('urlaub_reisen'),
+    urlaubPack: useTable('urlaub_pack'),
   };
 }
 

@@ -106,7 +106,7 @@ export function BringPick({ ev, big }) {
 
 // Bereiche ein-/ausblenden (pro Gerät). Ausgeblendet = nicht als Reiterteil sichtbar, Daten bleiben.
 export const BEREICHE_WAHL = [
-  ['eigene', 'Eigene Listen', 'Listen'], ['mitnehmen', 'Mitnehmen', 'Listen'],
+  ['eigene', 'Eigene Listen', 'Listen'], ['mitnehmen', 'Mitnehmen', 'Listen'], ['urlaub', 'Urlaub', 'Listen'],
   ['essen', 'Essen', 'Planen'], ['geschenke', 'Geschenke', 'Planen'], ['checkin', 'Check-in', 'Planen'], ['werder', 'Werder', 'Planen'],
 ];
 export function ausgeblendet() {
