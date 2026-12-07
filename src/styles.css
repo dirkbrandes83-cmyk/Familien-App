@@ -1275,3 +1275,16 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .ur-status.mit-zahl .ur-n { font-size: 12px; font-weight: 600; }
 .ur-besorgen:not(.on) { border-color: transparent; background: transparent; color: var(--muted2); }
 .ur-besorgen-platz { flex: none; width: 36px; }
+.ur-anz { flex: 0 0 64px !important; width: 64px; text-align: center; padding-left: 6px; padding-right: 6px; }
+.ur-zaehler { flex: none; display: inline-flex; align-items: center; border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; height: 36px; }
+.ur-zaehler button { width: 34px; height: 100%; border: 0; background: var(--card); font: inherit; font-size: 20px; font-weight: 700; color: var(--ink2); }
+.ur-zaehler button:disabled { color: var(--muted2); opacity: .5; }
+.ur-zahl { min-width: 40px; text-align: center; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ur-zaehler.teil { border-color: var(--warn-bd); }
+.ur-zaehler.teil .ur-zahl { color: var(--warn); }
+.ur-zaehler.voll { border-color: #86EFAC; }
+.ur-zaehler.voll .ur-zahl { color: #15803D; }
+.ur-mitte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px 0; }
+.ur-mitte .row-open { min-height: 36px; }
+.ur-mitte .ur-zaehler { align-self: flex-start; height: 32px; margin-bottom: 4px; }
+.ur-zahl { min-width: 56px; }

@@ -100,6 +100,7 @@ function Reise({ ctx, reise, items, onBack }) {
   const [text, setText] = useState('');
   const [kat, setKat] = useState(null); // null = raten
   const [eintragWer, setEintragWer] = useState(null);
+  const [anzahl, setAnzahl] = useState('');
   const [bearbeiten, setBearbeiten] = useState(null);
   const [menu, setMenu] = useState(false);
   const P = ctx.data.urlaubPack;
@@ -118,7 +119,12 @@ function Reise({ ctx, reise, items, onBack }) {
     P.local((rows) => rows.map((x) => (x.id === i.id ? { ...x, ...patch } : x)));
     if (!await run(supabase.from('urlaub_pack').update(patch).eq('id', i.id), ctx.fail)) P.reload();
   };
-  const einpacken = (i) => setzen(i, { status: i.status === 'eingepackt' ? 'einpacken' : 'eingepackt' });
+  const einpacken = (i) => setzen(i, i.status === 'eingepackt' ? { status: 'einpacken', gepackt: 0 } : { status: 'eingepackt', gepackt: i.menge || 0 });
+  // Bei Anzahl > 1: Stück für Stück zählen; alle gepackt → eingepackt
+  const zaehlen = (i, d) => {
+    const g = Math.max(0, Math.min(i.menge, (i.gepackt || 0) + d));
+    setzen(i, { gepackt: g, status: g >= i.menge ? 'eingepackt' : i.status === 'eingepackt' ? 'einpacken' : i.status });
+  };
   const besorgen = (i) => setzen(i, { status: i.status === 'besorgen' ? 'einpacken' : 'besorgen' });
   const weg = async (i) => {
     P.local((rows) => rows.filter((x) => x.id !== i.id));
@@ -129,18 +135,21 @@ function Reise({ ctx, reise, items, onBack }) {
     e.preventDefault();
     const neue = text.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
     if (!neue.length) return;
-    setText(''); setKat(null);
+    const anz = anzahl ? Math.min(99, Math.max(1, Number(anzahl))) : null;
+    setText(''); setKat(null); setAnzahl('');
     const max = items.reduce((m, i) => Math.max(m, i.sort), 0);
     const zeilen = neue.map((t, n) => {
       const m = t.match(/^(\d{1,2})\s*[x×]?\s+(.+)$/i);
       const txt = (m ? m[2] : t).slice(0, 120);
-      return { reise_id: reise.id, text: txt, menge: m ? Number(m[1]) : null, wer: zielWer, kategorie: kat ?? rateKat(txt), status: 'einpacken', sort: max + n + 1 };
+      const menge = anz ?? (m ? Math.min(99, Number(m[1])) : null);
+      return { reise_id: reise.id, text: txt, menge: menge && menge > 1 ? menge : null, wer: zielWer, kategorie: kat ?? rateKat(txt), status: 'einpacken', sort: max + n + 1 };
     });
     if (await run(supabase.from('urlaub_pack').insert(zeilen), ctx.fail)) P.reload();
   };
   const zuruecksetzen = async () => {
     if (!window.confirm('Alle Häkchen dieser Reise zurücksetzen? „Besorgen“ bleibt.')) return;
-    P.local((rows) => rows.map((x) => (x.reise_id === reise.id && x.status === 'eingepackt' ? { ...x, status: 'einpacken' } : x)));
+    P.local((rows) => rows.map((x) => (x.reise_id === reise.id ? { ...x, gepackt: 0, status: x.status === 'eingepackt' ? 'einpacken' : x.status } : x)));
+    await run(supabase.from('urlaub_pack').update({ gepackt: 0 }).eq('reise_id', reise.id), ctx.fail);
     if (await run(supabase.from('urlaub_pack').update({ status: 'einpacken' }).eq('reise_id', reise.id).eq('status', 'eingepackt'), ctx.fail)) ctx.say('Alles wieder auf „einpacken“');
     else P.reload();
   };
@@ -209,7 +218,8 @@ function Reise({ ctx, reise, items, onBack }) {
 
       <form className="card tight ur-neu" onSubmit={hinzu}>
         <div className="ur-neu-zeile">
-          <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. 3 T-Shirts, Sonnencreme" aria-label="Neue Sache" maxLength={300} enterKeyHint="done" />
+          <input className="input ur-anz" inputMode="numeric" value={anzahl} onChange={(e) => setAnzahl(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="Anz." aria-label="Anzahl" />
+          <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. T-Shirts, Sonnencreme" aria-label="Neue Sache" maxLength={300} enterKeyHint="done" />
           <button className="btn" disabled={!text.trim()} aria-label="Hinzufügen"><Icon name="plus" size={20} /></button>
         </div>
         {text.trim() && (
@@ -247,9 +257,18 @@ function Reise({ ctx, reise, items, onBack }) {
               <Swipe key={i.id} onRight={() => einpacken(i)} onLeft={() => weg(i)} rightLabel={i.status === 'eingepackt' ? 'Auspacken' : 'Eingepackt'}>
                 <div className={`row ur-zeile ${i.status}`}>
                   <button className="row-check" aria-label={`${i.text} ${i.status === 'eingepackt' ? 'wieder auspacken' : 'eingepackt'}`} onClick={() => einpacken(i)}><Check on={i.status === 'eingepackt'} /></button>
-                  <button className="row-open" onClick={() => setBearbeiten(i)}>
-                    <span className="row-main"><span className="row-title">{i.menge ? <b>{i.menge}× </b> : null}{i.text}</span></span>
-                  </button>
+                  <div className="ur-mitte">
+                    <button className="row-open" onClick={() => setBearbeiten(i)}>
+                      <span className="row-main"><span className="row-title">{i.text}</span></span>
+                    </button>
+                    {i.menge > 1 && (
+                      <span className={`ur-zaehler${i.gepackt >= i.menge ? ' voll' : i.gepackt > 0 ? ' teil' : ''}`}>
+                        <button type="button" aria-label={`${i.text}: eins weniger gepackt`} disabled={!i.gepackt} onClick={() => zaehlen(i, -1)}>−</button>
+                        <span className="ur-zahl" aria-label={`${i.gepackt || 0} von ${i.menge} gepackt`}>{i.gepackt || 0} von {i.menge}</span>
+                        <button type="button" aria-label={`${i.text}: eins mehr gepackt`} disabled={i.gepackt >= i.menge} onClick={() => zaehlen(i, 1)}>+</button>
+                      </span>
+                    )}
+                  </div>
                   {wer === 'alle-filter' && <Person id={i.wer} klein />}
                   {i.status === 'eingepackt' && <span className="ur-besorgen-platz" aria-hidden="true" />}
                   {i.status !== 'eingepackt' && (
@@ -272,10 +291,18 @@ function Reise({ ctx, reise, items, onBack }) {
 }
 
 function SacheSheet({ ctx, i, onClose, onWeg }) {
-  const [f, setF] = useState({ text: i.text, menge: i.menge ?? '', wer: i.wer, kategorie: i.kategorie, status: i.status });
+  const [f, setF] = useState({ text: i.text, menge: i.menge ?? '', gepackt: i.gepackt || '', wer: i.wer, kategorie: i.kategorie, status: i.status });
   const set = (p) => setF((x) => ({ ...x, ...p }));
   const speichern = async () => {
-    const patch = { text: f.text.trim().slice(0, 120), menge: f.menge ? Math.min(99, Math.max(1, Number(f.menge))) : null, wer: f.wer, kategorie: f.kategorie, status: f.status };
+    const menge = f.menge && Number(f.menge) > 1 ? Math.min(99, Number(f.menge)) : null;
+    let gepackt = menge ? Math.min(menge, Number(f.gepackt) || 0) : 0;
+    let status = f.status;
+    if (menge) {
+      if (f.status === 'eingepackt' && i.status !== 'eingepackt') gepackt = menge; // eben auf „eingepackt“ gestellt
+      else if (gepackt >= menge) status = 'eingepackt';
+      else if (status === 'eingepackt') status = 'einpacken'; // Zahl gesenkt
+    }
+    const patch = { text: f.text.trim().slice(0, 120), menge, gepackt, wer: f.wer, kategorie: f.kategorie, status };
     if (!patch.text) return;
     ctx.data.urlaubPack.local((rows) => rows.map((x) => (x.id === i.id ? { ...x, ...patch } : x)));
     if (await run(supabase.from('urlaub_pack').update(patch).eq('id', i.id), ctx.fail)) onClose(); else ctx.data.urlaubPack.reload();
@@ -284,7 +311,10 @@ function SacheSheet({ ctx, i, onClose, onWeg }) {
     <Sheet title="Sache bearbeiten" onClose={onClose}>
       <div className="two">
         <label className="field" style={{ flex: 3 }}><span>Was</span><input className="input" value={f.text} maxLength={120} onChange={(e) => set({ text: e.target.value })} /></label>
-        <label className="field" style={{ flex: 1 }}><span>Anzahl</span><input className="input" inputMode="numeric" value={f.menge} onChange={(e) => set({ menge: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="–" /></label>
+      </div>
+      <div className="two">
+        <label className="field"><span>Anzahl gesamt</span><input className="input" inputMode="numeric" value={f.menge} onChange={(e) => set({ menge: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="1" /></label>
+        <label className="field"><span>Schon gepackt</span><input className="input" inputMode="numeric" value={f.gepackt} disabled={!(Number(f.menge) > 1)} onChange={(e) => set({ gepackt: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="0" /></label>
       </div>
       <div className="field"><span>Für wen</span>
         <div className="chips">{[...ctx.members.map((m) => [m.id, m.name]), ['alle', 'Gemeinsam']].map(([id, l]) => <button key={id} type="button" className={`chip plain${f.wer === id ? ' on' : ''}`} aria-pressed={f.wer === id} onClick={() => set({ wer: id })}>{l}</button>)}</div>
