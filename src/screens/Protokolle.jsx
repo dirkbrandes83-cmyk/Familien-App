@@ -532,6 +532,7 @@ function TopKarte({ nr, t, set, weg, hoch, runter, leute, tagVorschlag }) {
       <div className="top-kopf">
         <button type="button" className="top-nr" onClick={() => set({ offen: !offen })} aria-expanded={offen} aria-label={offen ? 'Einklappen' : 'Aufklappen'}>{nr}</button>
         <input className="top-titel" value={t.titel} onChange={(e) => set({ titel: e.target.value })} placeholder="Titel des TOPs" maxLength={200} onFocus={() => !offen && set({ offen: true })} />
+        {t.status !== 'offen' && <span className={`top-status ${t.status}`}><Icon name={t.status === 'erledigt' ? 'check' : 'repeat'} size={15} stroke={2.6} />{t.status}</span>}
         <button type="button" className="icon-btn" aria-label={offen ? 'Einklappen' : 'Aufklappen'} onClick={() => set({ offen: !offen })}><span style={{ display: 'inline-flex', transform: offen ? 'rotate(180deg)' : undefined }}><Icon name="down" size={16} /></span></button>
       </div>
       {!offen && (
@@ -539,7 +540,6 @@ function TopKarte({ nr, t, set, weg, hoch, runter, leute, tagVorschlag }) {
           {t.schlagworte.map((s) => <Tag key={s} t={s} klein />)}
           {t.beschluesse.length > 0 && <span className="small">✔ {t.beschluesse.length}</span>}
           {t.aufgaben.length > 0 && <span className="small">☐ {t.aufgaben.length}</span>}
-          {t.status !== 'offen' && <span className={`top-status ${t.status}`}>{t.status}</span>}
         </div>
       )}
       {offen && (
@@ -571,8 +571,10 @@ function TopKarte({ nr, t, set, weg, hoch, runter, leute, tagVorschlag }) {
           ))}
           <button type="button" className="btn ghost small" onClick={() => set((x) => ({ aufgaben: [...x.aufgaben, { id: uuid(), text: '', wer: ICH, frist: '' }] }))}>+ Aufgabe</button>
           <div className="top-fuss">
-            <div className="chips">
-              {[['offen', 'offen'], ['erledigt', '✓ erledigt'], ['vertagt', '↻ vertagt']].map(([s, l]) => <button key={s} type="button" className={`chip${t.status === s ? ' on' : ''}`} onClick={() => set({ status: s })}>{l}</button>)}
+            <div className="top-status-wahl" role="group" aria-label="Status des TOPs">
+              {[['offen', 'Offen', null], ['erledigt', 'Erledigt', 'check'], ['vertagt', 'Vertagt', 'repeat']].map(([st, l, ic]) => (
+                <button key={st} type="button" className={`${st}${t.status === st ? ' on' : ''}`} aria-pressed={t.status === st} onClick={() => set({ status: st })}>{ic && <Icon name={ic} size={15} stroke={2.6} />}{l}</button>
+              ))}
             </div>
             <div className="chips">
               {hoch && <button type="button" className="icon-btn" aria-label="Nach oben" onClick={hoch}><span style={{ display: 'inline-flex', transform: 'rotate(180deg)' }}><Icon name="down" size={16} /></span></button>}

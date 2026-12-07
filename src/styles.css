@@ -1071,9 +1071,16 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .top-nr { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #E0E7FF; color: #4338CA; font-weight: 800; font-family: inherit; }
 .top-titel { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; font-weight: 700; background: transparent; padding: 6px 0; }
 .top-zusammen { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 10px 46px; cursor: pointer; }
-.top-status { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: #F1F5F9; }
-.top-status.vertagt { background: var(--warn-bg); color: var(--warn); }
-.top-status.erledigt { background: #DCFCE7; color: #15803D; }
+.top-status { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
+.top-status.vertagt { color: var(--warn); }
+.top-status.erledigt { color: #15803D; }
+/* Status als Umschalter (eckig) – bewusst anders als die runden Schlagwort-Pillen */
+.top-status-wahl { display: inline-flex; border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.top-status-wahl button { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border: 0; border-left: 1.5px solid var(--border); background: var(--card); color: var(--ink2); font: inherit; font-size: 14px; font-weight: 700; }
+.top-status-wahl button:first-child { border-left: 0; }
+.top-status-wahl button.on { background: var(--ink); color: #fff; }
+.top-status-wahl button.erledigt.on { background: #15803D; }
+.top-status-wahl button.vertagt.on { background: var(--warn); }
 .top-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
 .top-sub { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 4px; }
 .top-zeile { display: flex; gap: 6px; align-items: center; }
