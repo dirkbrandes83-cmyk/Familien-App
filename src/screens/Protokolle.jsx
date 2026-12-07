@@ -318,6 +318,7 @@ export function ProtokollEditor({ ctx, init, onClose }) {
   const nachhalten = ctx.data.workTopAufgaben.rows.filter((a) => frueherIds.has(a.protokoll_id) && !a.erledigt_at && (a.wer || ICH) !== ICH);
   const uebernehmen = (t) => { setTops((l) => [...l, neuerTop({ titel: t.titel, notizen: t.notizen ? `(vertagt vom ${datumKurz(ctx.data.workProtokolle.rows.find((p) => p.id === t.protokoll_id)?.datum)})\n${t.notizen}` : '', schlagworte: t.schlagworte || [], vertagt_von: t.id, offen: false })]); setDirty(true); };
 
+  const [sortieren, setSortieren] = useState(false);
   const verschieben = (i, d) => { setTops((l) => { const c = [...l]; const j = i + d; if (j < 0 || j >= c.length) return c; [c[i], c[j]] = [c[j], c[i]]; return c; }); setDirty(true); };
 
   const speichern = async () => {
@@ -450,8 +451,11 @@ export function ProtokollEditor({ ctx, init, onClose }) {
         </div>
       )}
 
-      <div className="field"><span>Tagesordnung ({tops.length} TOPs)</span></div>
-      {tops.map((t, i) => (
+      <div className="top-leiste">
+        <span className="field-label">Tagesordnung ({tops.length} TOPs)</span>
+        {tops.length > 1 && <button type="button" className={`btn small${sortieren ? '' : ' ghost'}`} aria-pressed={sortieren} onClick={() => setSortieren(!sortieren)}><Icon name={sortieren ? 'check' : 'repeat'} size={16} />{sortieren ? 'Fertig' : 'Sortieren'}</button>}
+      </div>
+      {sortieren && tops.length > 1 ? <TopSortierer tops={tops} setTops={(f) => { setTops(f); setDirty(true); }} /> : tops.map((t, i) => (
         <TopKarte key={t.id} nr={i + 1} t={t} leute={[ICH, ...da]} tagVorschlag={tagVorschlag}
           set={(p) => setTop(t.id, p)} weg={() => { setTops((l) => l.filter((x) => x.id !== t.id)); setDirty(true); }}
           hoch={i > 0 ? () => verschieben(i, -1) : null} runter={i < tops.length - 1 ? () => verschieben(i, 1) : null} />
@@ -481,6 +485,43 @@ export function ProtokollEditor({ ctx, init, onClose }) {
         </label>
       )}
     </Sheet>
+  );
+}
+
+// Reihenfolge der TOPs: am Griff ziehen oder mit den Pfeilen schieben
+function TopSortierer({ tops, setTops }) {
+  const liste = useRef(null);
+  const [zieht, setZieht] = useState(null);
+  const schiebe = (von, nach) => setTops((l) => {
+    if (nach < 0 || nach >= l.length || von === nach) return l;
+    const c = [...l]; const [x] = c.splice(von, 1); c.splice(nach, 0, x); return c;
+  });
+  const start = (e, id) => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* egal */ } setZieht(id); };
+  const bewegen = (e) => {
+    if (!zieht || !liste.current) return;
+    const zeilen = [...liste.current.querySelectorAll('[data-top]')];
+    const von = zeilen.findIndex((z) => z.dataset.top === zieht);
+    let i = zeilen.findIndex((z) => { const b = z.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    if (i < 0) i = zeilen.length;
+    const nach = i > von ? i - 1 : i;
+    if (nach !== von) schiebe(von, nach);
+  };
+  const ende = () => setZieht(null);
+  return (
+    <div className="top-sort" ref={liste}>
+      {tops.map((t, i) => (
+        <div key={t.id} data-top={t.id} className={`top-sort-zeile${zieht === t.id ? ' zieht' : ''}`}>
+          <button type="button" className="top-griff" aria-label={`${t.titel || 'TOP'} ziehen`} onPointerDown={(e) => start(e, t.id)} onPointerMove={bewegen} onPointerUp={ende} onPointerCancel={ende}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="4" r="1.6" /><circle cx="12" cy="4" r="1.6" /><circle cx="6" cy="9" r="1.6" /><circle cx="12" cy="9" r="1.6" /><circle cx="6" cy="14" r="1.6" /><circle cx="12" cy="14" r="1.6" /></g></svg>
+          </button>
+          <span className="top-nr klein">{i + 1}</span>
+          <span className="top-sort-titel">{t.titel || 'Ohne Titel'}</span>
+          <button type="button" className="icon-btn" disabled={i === 0} aria-label="Nach oben" onClick={() => schiebe(i, i - 1)}><span style={{ display: 'inline-flex', transform: 'rotate(180deg)' }}><Icon name="down" size={16} /></span></button>
+          <button type="button" className="icon-btn" disabled={i === tops.length - 1} aria-label="Nach unten" onClick={() => schiebe(i, i + 1)}><Icon name="down" size={16} /></button>
+        </div>
+      ))}
+      <div className="small">Am Griff links ziehen oder mit den Pfeilen schieben. Die Nummern passen sich an.</div>
+    </div>
   );
 }
 

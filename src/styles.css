@@ -1221,3 +1221,13 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .pdf-karte { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #EEF2FF; color: #3730A3; flex-shrink: 0; }
 .pdf-info { display: flex; flex-direction: column; min-width: 0; color: var(--ink); }
 .pdf-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.top-leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; margin-top: 4px; }
+.top-leiste .field-label { font-weight: 700; color: var(--ink2); font-size: 14px; }
+.top-leiste .btn { width: auto; display: inline-flex; gap: 6px; align-items: center; }
+.top-sort { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.top-sort-zeile { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 6px 4px 2px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); flex-shrink: 0; transition: box-shadow .15s; }
+.top-sort-zeile.zieht { box-shadow: 0 8px 20px rgba(0,0,0,.15); border-color: #4338CA; position: relative; z-index: 1; }
+.top-griff { width: 40px; height: 44px; border: 0; background: none; color: var(--muted); touch-action: none; cursor: grab; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.top-sort-titel { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-nr.klein { width: 28px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
+.top-sort .icon-btn:disabled { opacity: .3; }
