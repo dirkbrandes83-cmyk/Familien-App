@@ -18,12 +18,18 @@ if (import.meta.env.PROD) {
     if (document.visibilityState !== 'visible' || Date.now() - zuletzt < 60000) return;
     zuletzt = Date.now();
     try {
-      const html = await (await fetch('./', { cache: 'no-store' })).text();
+      // Mit Zeitstempel, damit weder Browser- noch Service-Worker-Cache eine alte Seite liefert
+      const html = await (await fetch(`./index.html?pruefen=${Date.now()}`, { cache: 'no-store' })).text();
       const neu = html.match(/assets\/(index-[\w-]+\.js)/)?.[1];
       const alt = meins();
-      // Nicht neu laden, während jemand tippt
+      if (!neu || !alt || neu === alt) return;
+      // Nicht neu laden, während jemand tippt oder ein Fenster offen ist
       const tippt = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
-      if (neu && alt && neu !== alt && !tippt) window.location.reload();
+      if (tippt || document.querySelector('.sheet, [role="dialog"]')) return;
+      // Höchstens einmal pro neuer Version neu laden (keine Schleife)
+      if (sessionStorage.getItem('neu-geladen') === neu) return;
+      sessionStorage.setItem('neu-geladen', neu);
+      window.location.reload();
     } catch { /* offline */ }
   };
   document.addEventListener('visibilitychange', pruefen);
