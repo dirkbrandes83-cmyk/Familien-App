@@ -1288,3 +1288,23 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .ur-mitte .row-open { min-height: 36px; }
 .ur-mitte .ur-zaehler { align-self: flex-start; height: 32px; margin-bottom: 4px; }
 .ur-zahl { min-width: 56px; }
+/* Packliste kompakt */
+.ur-zeile.row { min-height: 40px; padding: 2px 0; gap: 8px; }
+.ur-zeile .row-check { width: 36px; height: 36px; min-width: 36px; }
+.ur-zeile .check { width: 22px; height: 22px; flex-basis: 22px; border-radius: 6px; }
+.ur-zeile .row-open { min-height: 36px; padding: 0; }
+.ur-zeile .row-title { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ur-zeile .ur-zaehler { height: 28px; border-radius: 8px; }
+.ur-zeile .ur-zaehler button { width: 26px; font-size: 18px; }
+.ur-zeile .ur-zahl { min-width: 34px; font-size: 13px; }
+.ur-zeile .ur-besorgen { height: 28px; min-width: 28px; padding: 0 6px; }
+.ur-zeile .ur-besorgen-platz { width: 28px; }
+.ur-zeile .ur-person.klein { width: 20px; height: 20px; font-size: 11px; }
+.ur-kat { padding: 8px 0 2px; font-size: 12px; }
+.ur-status.mit-zahl button { min-height: 42px; font-size: 13px; line-height: 1.1; }
+.ur-status.mit-zahl .ur-n { font-size: 11px; }
+.ur-neu { padding-top: 8px; padding-bottom: 8px; gap: 6px; }
+.ur-neu .input { min-height: 44px; }
+.ur-neu-zeile .btn { min-height: 44px; width: 44px; }
+.ur-stand { gap: 4px; }
+.ur-titel { font-size: 18px; }

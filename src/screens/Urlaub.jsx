@@ -257,18 +257,16 @@ function Reise({ ctx, reise, items, onBack }) {
               <Swipe key={i.id} onRight={() => einpacken(i)} onLeft={() => weg(i)} rightLabel={i.status === 'eingepackt' ? 'Auspacken' : 'Eingepackt'}>
                 <div className={`row ur-zeile ${i.status}`}>
                   <button className="row-check" aria-label={`${i.text} ${i.status === 'eingepackt' ? 'wieder auspacken' : 'eingepackt'}`} onClick={() => einpacken(i)}><Check on={i.status === 'eingepackt'} /></button>
-                  <div className="ur-mitte">
-                    <button className="row-open" onClick={() => setBearbeiten(i)}>
-                      <span className="row-main"><span className="row-title">{i.text}</span></span>
-                    </button>
-                    {i.menge > 1 && (
-                      <span className={`ur-zaehler${i.gepackt >= i.menge ? ' voll' : i.gepackt > 0 ? ' teil' : ''}`}>
-                        <button type="button" aria-label={`${i.text}: eins weniger gepackt`} disabled={!i.gepackt} onClick={() => zaehlen(i, -1)}>−</button>
-                        <span className="ur-zahl" aria-label={`${i.gepackt || 0} von ${i.menge} gepackt`}>{i.gepackt || 0} von {i.menge}</span>
-                        <button type="button" aria-label={`${i.text}: eins mehr gepackt`} disabled={i.gepackt >= i.menge} onClick={() => zaehlen(i, 1)}>+</button>
-                      </span>
-                    )}
-                  </div>
+                  <button className="row-open" onClick={() => setBearbeiten(i)}>
+                    <span className="row-main"><span className="row-title">{i.text}</span></span>
+                  </button>
+                  {i.menge > 1 && (
+                    <span className={`ur-zaehler${i.gepackt >= i.menge ? ' voll' : i.gepackt > 0 ? ' teil' : ''}`}>
+                      <button type="button" aria-label={`${i.text}: eins weniger gepackt`} disabled={!i.gepackt} onClick={() => zaehlen(i, -1)}>−</button>
+                      <span className="ur-zahl" aria-label={`${i.gepackt || 0} von ${i.menge} gepackt`}>{i.gepackt || 0}/{i.menge}</span>
+                      <button type="button" aria-label={`${i.text}: eins mehr gepackt`} disabled={i.gepackt >= i.menge} onClick={() => zaehlen(i, 1)}>+</button>
+                    </span>
+                  )}
                   {wer === 'alle-filter' && <Person id={i.wer} klein />}
                   {i.status === 'eingepackt' && <span className="ur-besorgen-platz" aria-hidden="true" />}
                   {i.status !== 'eingepackt' && (
@@ -282,7 +280,7 @@ function Reise({ ctx, reise, items, onBack }) {
           </section>
         );
       })}
-      <div className="small" style={{ textAlign: 'center' }}>Kästchen = eingepackt · 🛒 = muss noch besorgt werden · nach links wischen = löschen</div>
+      <div className="small" style={{ textAlign: 'center' }}>Kästchen = eingepackt · 🛒 = besorgen · links wischen = löschen</div>
       {bearbeiten && (bearbeiten.reise
         ? <ReiseSheet ctx={ctx} reise={reise} onClose={() => setBearbeiten(null)} />
         : <SacheSheet ctx={ctx} i={bearbeiten} onClose={() => setBearbeiten(null)} onWeg={() => { weg(bearbeiten); setBearbeiten(null); }} />)}
