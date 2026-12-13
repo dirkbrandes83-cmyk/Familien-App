@@ -73,7 +73,11 @@ export default function Scan({ ctx, onClose, vorab, onSaved }) {
 
   const save = async () => {
     const on = items.filter((x) => x.on && x.text.trim() && valid(x.date));
-    const events = on.filter((x) => x.kind === 'termin').map((x) => ({
+    // Tonnenreinigung gehört nicht in den Kalender, sondern zu Zuhause → Müll
+    const tonne = (x) => x.kind === 'termin' && /tonnen\s*-?\s*reinigung|reinigung der (bio|müll|rest|papier)?tonne/i.test(x.text);
+    const muell = ctx.data.settings?.rows.find((r) => r.key === 'muell')?.value;
+    const reinigung = muell ? on.filter(tonne).map((x) => x.date) : [];
+    const events = on.filter((x) => x.kind === 'termin' && !(muell && tonne(x))).map((x) => ({
       title: x.text.trim(),
       kind: 'termin',
       who: whoOf(x.who),
@@ -92,6 +96,9 @@ export default function Scan({ ctx, onClose, vorab, onSaved }) {
     if (todos.length) ok = !!(await run(supabase.from('todo_inbox').insert(todos), ctx.fail)) && ok;
     if (events.length) ok = !!(await run(supabase.from('events').insert(events), ctx.fail)) && ok;
     if (packs.length) ok = !!(await run(supabase.from('pack_items').insert(packs), ctx.fail)) && ok;
+    if (reinigung.length) {
+      ok = !!(await run(supabase.from('settings').update({ value: { ...muell, cleaning_dates: [...new Set([...(muell.cleaning_dates || []), ...reinigung])].sort() } }).eq('key', 'muell'), ctx.fail)) && ok;
+    }
     if (ok) { ctx.say(`${on.length} ${on.length === 1 ? 'Eintrag' : 'Einträge'} übernommen`); if (onSaved) await onSaved(); onClose(); }
   };
 
