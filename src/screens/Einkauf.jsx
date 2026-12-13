@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase, run, learnedSections } from '../data.js';
 import { Icon, Check, Swipe, Sheet } from '../ui.jsx';
 import { ORDER, sectionOf, splitNames } from '../lib/shop.js';
@@ -35,11 +35,29 @@ export default function Einkauf({ ctx }) {
     add(names);
   };
 
-  const setDone = async (item, val) => {
+  const setDone = async (item, val, still) => {
     data.shop.local((rows) => rows.map((r) => (r.id === item.id ? { ...r, done: val, done_at: val ? new Date().toISOString() : null } : r)));
     const ok = await run(supabase.from('shopping_items').update({ done: val, done_at: val ? new Date().toISOString() : null }).eq('id', item.id), ctx.fail);
     if (!ok) data.shop.reload();
-    else if (val) ctx.say(`${item.name} erledigt`, () => setDone(item, false));
+    else if (val && !still) ctx.say(`${item.name} erledigt`, () => setDone(item, false));
+  };
+  // Abhaken mit Bedenkzeit: Artikel bleibt 4 Sekunden durchgestrichen stehen,
+  // ein zweites Tippen holt ihn zurück. Erst danach wandert er zu „Erledigt“.
+  const [imKorb, setImKorb] = useState({});
+  const timer = useRef({});
+  useEffect(() => () => Object.values(timer.current).forEach(clearTimeout), []);
+  const antippen = (item) => {
+    if (timer.current[item.id]) {
+      clearTimeout(timer.current[item.id]); delete timer.current[item.id];
+      setImKorb((k) => { const n = { ...k }; delete n[item.id]; return n; });
+      return;
+    }
+    setImKorb((k) => ({ ...k, [item.id]: true }));
+    timer.current[item.id] = setTimeout(() => {
+      delete timer.current[item.id];
+      setImKorb((k) => { const n = { ...k }; delete n[item.id]; return n; });
+      setDone(item, true, true);
+    }, 4000);
   };
   const remove = async (item) => {
     data.shop.local((rows) => rows.filter((r) => r.id !== item.id));
@@ -89,12 +107,13 @@ export default function Einkauf({ ctx }) {
           <div className="card tight">
             {g.items.map((it) => (
               <Swipe key={it.id} onRight={() => setDone(it, true)} onLeft={() => remove(it)}>
-                <div className="row" style={{ padding: 0 }}>
-                  <button className="row" style={{ borderTop: 'none', flex: '1 1 auto' }} onClick={() => setDone(it, true)}>
-                    <Check on={false} round />
+                <div className={`row ek-zeile${imKorb[it.id] ? ' im-korb' : ''}`} style={{ padding: 0 }}>
+                  <button className="row" style={{ borderTop: 'none', flex: '1 1 auto' }} onClick={() => antippen(it)}
+                    aria-label={imKorb[it.id] ? `${it.name}: doch nicht – zurück auf die Liste` : `${it.name} abhaken`}>
+                    <Check on={!!imKorb[it.id]} round />
                     <span className="row-main">
-                      <span className="row-title">{it.name}</span>
-                      {it.added_by && <span className="small">{it.added_by}</span>}
+                      <span className={`row-title${imKorb[it.id] ? ' done' : ''}`}>{it.name}</span>
+                      {imKorb[it.id] ? <span className="small ek-zurueck">Im Korb – nochmal tippen holt es zurück</span> : it.added_by && <span className="small">{it.added_by}</span>}
                     </span>
                   </button>
                   <button className="icon-btn" style={{ border: 'none', width: 40, color: '#78716C' }} aria-label={`Kategorie von ${it.name} ändern`} onClick={() => setMove(it)}><Icon name="menu" size={18} /></button>

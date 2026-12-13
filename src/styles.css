@@ -1308,3 +1308,9 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .ur-neu-zeile .btn { min-height: 44px; width: 44px; }
 .ur-stand { gap: 4px; }
 .ur-titel { font-size: 18px; }
+/* Einkauf: Bedenkzeit nach dem Abhaken */
+.ek-zeile.im-korb { background: #F0FDF4; border-radius: 10px; }
+.ek-zurueck { color: #15803D; font-weight: 600; }
+.ek-zeile.im-korb::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; background: #86EFAC; animation: ek-lauf 4s linear forwards; border-radius: 2px; }
+.ek-zeile { position: relative; }
+@keyframes ek-lauf { from { width: 100%; } to { width: 0; } }
