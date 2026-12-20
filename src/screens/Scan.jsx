@@ -73,11 +73,11 @@ export default function Scan({ ctx, onClose, vorab, onSaved }) {
 
   const save = async () => {
     const on = items.filter((x) => x.on && x.text.trim() && valid(x.date));
-    // Tonnenreinigung gehört nicht in den Kalender, sondern zu Zuhause → Müll
+    // Tonnenreinigung: in den Kalender und zusätzlich zu Zuhause → Müll
     const tonne = (x) => x.kind === 'termin' && /tonnen\s*-?\s*reinigung|reinigung der (bio|müll|rest|papier)?tonne/i.test(x.text);
     const muell = ctx.data.settings?.rows.find((r) => r.key === 'muell')?.value;
     const reinigung = muell ? on.filter(tonne).map((x) => x.date) : [];
-    const events = on.filter((x) => x.kind === 'termin' && !(muell && tonne(x))).map((x) => ({
+    const events = on.filter((x) => x.kind === 'termin').map((x) => ({
       title: x.text.trim(),
       kind: 'termin',
       who: whoOf(x.who),

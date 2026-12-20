@@ -455,8 +455,27 @@ function Muell({ ctx }) {
   if (!m) return null;
   const st = muellStatus(m, ctx.day);
   const nextWeek = addDays(mondayOf(ctx.day), 9);
-  const cleaning = nextCleaning(m, ctx.day);
-  const saveDates = (dates) => run(supabase.from('settings').update({ value: { ...m, cleaning_dates: dates } }).eq('key', 'muell'), ctx.fail);
+  // Tonnenreinigung steht an beiden Stellen: hier (settings) und im Kalender (events).
+  // Termine, die jemand nur im Kalender eingetragen hat, erscheinen hier mit.
+  const TONNE = /tonnen\s*-?\s*reinigung/i;
+  const kalTage = ctx.data.events.rows.filter((e) => TONNE.test(e.title || '') && e.start_date >= ctx.day).map((e) => e.start_date);
+  const tage = [...new Set([...(m.cleaning_dates || []), ...kalTage])].filter((d) => d >= ctx.day).sort();
+  const cleaning = tage[0] || nextCleaning(m, ctx.day);
+  const saveDates = (dates) => run(supabase.from('settings').update({ value: { ...m, cleaning_dates: [...new Set(dates)].sort() } }).eq('key', 'muell'), ctx.fail);
+  const dazu = async (d) => {
+    if (!await saveDates([...(m.cleaning_dates || []), d])) return false;
+    if (!kalTage.includes(d)) {
+      await run(supabase.from('events').insert({ title: 'Tonnenreinigung', kind: 'termin', who: ['all'], start_date: d, all_day: true, note: 'Aus Zuhause → Müll', src: 'muell', ext_uid: `tonne:${d}`, created_by: ctx.me.id }), ctx.fail);
+      ctx.data.events.reload();
+    }
+    return true;
+  };
+  const weg = async (d) => {
+    await saveDates((m.cleaning_dates || []).filter((x) => x !== d));
+    // eigene (nicht abonnierte) Kalendereinträge dieses Tages mit entfernen
+    const ids = ctx.data.events.rows.filter((e) => TONNE.test(e.title || '') && e.start_date === d && !e.sub_id && (!e.rep || e.rep === 'keine')).map((e) => e.id);
+    if (ids.length) { await run(supabase.from('events').delete().in('id', ids), ctx.fail); ctx.data.events.reload(); }
+  };
   return (
     <section className="card">
       <div className="card-title">Müll</div>
@@ -469,16 +488,17 @@ function Muell({ ctx }) {
       </div>
       <div className="divider" style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ fontWeight: 600 }}>Tonnenreinigung{cleaning ? `: ${longLabel(cleaning)}` : ''}</span>
+        <span className="small">Steht auch im Kalender.</span>
         {!cleaning && <span className="small">Kein Termin eingetragen.</span>}
-        {(m.cleaning_dates || []).filter((d) => d >= ctx.day).sort().map((d) => (
+        {tage.map((d) => (
           <div key={d} className="row" style={{ minHeight: 40 }}>
             <span className="row-main">{shortLabel(d)}</span>
-            <button className="icon-btn" style={{ border: 'none' }} aria-label={`${shortLabel(d)} entfernen`} onClick={() => saveDates((m.cleaning_dates || []).filter((x) => x !== d))}><Icon name="trash" size={18} /></button>
+            <button className="icon-btn" style={{ border: 'none' }} aria-label={`${shortLabel(d)} entfernen`} onClick={() => weg(d)}><Icon name="trash" size={18} /></button>
           </div>
         ))}
         <div className="add-row">
           <input className="input" type="date" value={newDate} min={ctx.day} onChange={(e) => setNewDate(e.target.value)} aria-label="Termin Tonnenreinigung" />
-          <button className="btn" aria-label="Termin hinzufügen" disabled={!newDate} onClick={async () => { if (await saveDates([...new Set([...(m.cleaning_dates || []), newDate])])) setNewDate(''); }}><Icon name="plus" /></button>
+          <button className="btn" aria-label="Termin hinzufügen" disabled={!newDate} onClick={async () => { if (await dazu(newDate)) setNewDate(''); }}><Icon name="plus" /></button>
         </div>
       </div>
     </section>
