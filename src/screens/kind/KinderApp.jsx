@@ -2,7 +2,7 @@
 // Rechte wie die Station: lesen, abhaken, Wünsche eintragen – nichts löschen, keine Elterndaten ändern.
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, run, useTable, useHomeTables, learnedSections } from '../../data.js';
-import { Icon, Check, Toast } from '../../ui.jsx';
+import { Icon, Check, Toast, Sheet } from '../../ui.jsx';
 import { addDays, expand, hm, longLabel, shortLabel, today, titelAm } from '../../lib/dates.js';
 import { lessonsFor, schoolDay, istSchultag, naechsterSchultag, tagName, schulfrei, fachFarbe } from '../../lib/stundenplan.js';
 import { upcomingTests } from '../../lib/tests.js';
@@ -94,8 +94,12 @@ function MeinTag({ ctx }) {
   const m = (t) => { const [h, mi] = String(t).split(':').map(Number); return h * 60 + mi; };
   const naechstes = heute.find((o) => !o.ev.all_day && o.ev.from_time && m(o.ev.from_time) >= minNow);
   const zeit = (ev) => (ev.all_day ? (ev.kind === 'geburtstag' ? '🎂' : 'ganzt.') : hm(ev.from_time));
+  const [termin, setTermin] = useState(null);
+  const eigene = ctx.data.events.rows.filter((e) => e.created_by === ctx.me.id && e.src === 'station' && e.start_date >= ctx.day)
+    .sort((a, b) => a.start_date.localeCompare(b.start_date) || String(a.from_time || '').localeCompare(String(b.from_time || '')));
   return (
     <>
+      <button className="btn kd-neu" onClick={() => setTermin({})}><Icon name="plus" size={20} />Termin eintragen</button>
       {naechstes && (
         <section className="card kd-next">
           <span className="small">Als Nächstes · {hm(naechstes.ev.from_time)} Uhr</span>
@@ -133,6 +137,19 @@ function MeinTag({ ctx }) {
           {morgen.map((o) => <Zeile key={o.ev.id + o.date} zeit={zeit(o.ev)} titel={titelAm(o.ev, o.date)} />)}
         </section>
       )}
+      {eigene.length > 0 && (
+        <section className="card tight">
+          <div className="h-label" style={{ padding: '12px 0 4px' }}>Von dir eingetragen</div>
+          {eigene.map((e) => (
+            <button key={e.id} className="row" onClick={() => setTermin(e)}>
+              <span className="kd-zeit">{shortLabel(e.start_date)}</span>
+              <span className="row-main"><span className="row-title">{e.kind === 'test' ? '✏️ ' : ''}{e.title}</span><span className="small">{e.all_day ? 'ganztags' : `${hm(e.from_time)}${e.to_time ? ` – ${hm(e.to_time)}` : ''}`}{(e.who || []).includes('all') ? ' · Familie' : ''}</span></span>
+              <Icon name="pencil" size={16} />
+            </button>
+          ))}
+        </section>
+      )}
+      {termin && <KindTermin ctx={ctx} ev={termin} onClose={() => setTermin(null)} />}
     </>
   );
 }
@@ -282,5 +299,66 @@ function Ich({ ctx }) {
       </section>
       <button className="btn ghost" onClick={() => { if (window.confirm('Abmelden?')) supabase.auth.signOut(); }}>Abmelden</button>
     </>
+  );
+}
+
+// Termin selbst eintragen (oder eigenen Termin ändern/löschen)
+function KindTermin({ ctx, ev, onClose }) {
+  const neu = !ev.id;
+  const [f, setF] = useState({
+    title: ev.title || '', test: ev.kind === 'test', date: ev.start_date || '', von: ev.from_time ? hm(ev.from_time) : '', bis: ev.to_time ? hm(ev.to_time) : '',
+    familie: (ev.who || []).includes('all'), note: ev.note || '',
+  });
+  const [busy, setBusy] = useState(false);
+  const set = (p) => setF((x) => ({ ...x, ...p }));
+  const ok = f.title.trim() && f.date && f.date >= ctx.day && (!f.bis || (f.von && f.bis > f.von));
+  const speichern = async () => {
+    if (!ok || busy) return;
+    setBusy(true);
+    const row = {
+      title: f.title.trim().slice(0, 120), kind: f.test ? 'test' : 'termin', who: f.familie ? ['all'] : [ctx.me.id],
+      start_date: f.date, all_day: f.test || !f.von, from_time: !f.test && f.von ? f.von : null, to_time: !f.test && f.von && f.bis ? f.bis : null,
+      note: f.note.trim().slice(0, 500), src: 'station', created_by: ctx.me.id, rep: 'keine', review: false,
+    };
+    const res = neu ? await run(supabase.from('events').insert(row), ctx.fail) : await run(supabase.from('events').update(row).eq('id', ev.id), ctx.fail);
+    setBusy(false);
+    if (res) { ctx.data.events.reload(); ctx.say(f.test ? `${row.title} eingetragen – viel Erfolg!` : `${row.title} steht im Kalender`); onClose(); }
+  };
+  const loeschen = async () => {
+    if (!window.confirm(`„${ev.title}“ löschen?`)) return;
+    if (await run(supabase.from('events').delete().eq('id', ev.id), ctx.fail)) { ctx.data.events.reload(); ctx.say('Gelöscht'); onClose(); }
+  };
+  return (
+    <Sheet title={neu ? 'Termin eintragen' : 'Termin ändern'} onClose={onClose}>
+      <div className="seg" role="group" aria-label="Art">
+        <button className={!f.test ? 'on' : ''} aria-pressed={!f.test} onClick={() => set({ test: false })}>Termin</button>
+        <button className={f.test ? 'on' : ''} aria-pressed={f.test} onClick={() => set({ test: true })}>Test / Arbeit</button>
+      </div>
+      <label className="field"><span>{f.test ? 'Fach und Thema' : 'Was?'}</span>
+        <input className="input" value={f.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} placeholder={f.test ? 'z. B. Mathe – Brüche' : 'z. B. Kino mit Paul'} autoFocus={neu} />
+      </label>
+      <label className="field"><span>Wann?</span>
+        <input className="input" type="date" value={f.date} min={ctx.day} onChange={(e) => set({ date: e.target.value })} />
+      </label>
+      {!f.test && (
+        <div className="two">
+          <label className="field"><span>Von (optional)</span><input className="input" type="time" value={f.von} onChange={(e) => set({ von: e.target.value })} /></label>
+          <label className="field"><span>Bis (optional)</span><input className="input" type="time" value={f.bis} disabled={!f.von} onChange={(e) => set({ bis: e.target.value })} /></label>
+        </div>
+      )}
+      <label className="field"><span>Notiz (optional)</span>
+        <input className="input" value={f.note} maxLength={500} onChange={(e) => set({ note: e.target.value })} placeholder="z. B. Treffpunkt, was mitbringen" />
+      </label>
+      {!f.test && (
+        <label className="toggle-row">
+          <span><span style={{ fontWeight: 600 }}>Für die ganze Familie</span><span className="small" style={{ display: 'block' }}>Sonst steht nur dein Name dran</span></span>
+          <input type="checkbox" checked={f.familie} onChange={(e) => set({ familie: e.target.checked })} />
+        </label>
+      )}
+      {f.date && f.date < ctx.day && <div className="small" style={{ color: 'var(--red)' }}>Termine in der Vergangenheit gehen nicht.</div>}
+      <button className="btn" disabled={!ok || busy} onClick={speichern}>{neu ? 'Eintragen' : 'Speichern'}</button>
+      {!neu && <button className="ein-del" onClick={loeschen}><Icon name="trash" size={16} />Löschen</button>}
+      <div className="small">Mama und Papa sehen den Termin im Familienkalender.</div>
+    </Sheet>
   );
 }
