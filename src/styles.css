@@ -1329,3 +1329,5 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .kd-art.on { border-color: var(--teal); color: var(--teal); background: var(--kind-bg); }
 .kd-wunsch { display: flex; flex-direction: column; gap: 10px; }
 .kd-packkopf .seg button { flex: none; padding: 0 12px; white-space: nowrap; }
+.kd-konto { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line2); flex-shrink: 0; }
+.kd-konto .add-row .btn { width: auto; padding: 0 14px; }

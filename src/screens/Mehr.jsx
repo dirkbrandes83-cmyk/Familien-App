@@ -380,32 +380,39 @@ function Bereiche({ onBack }) {
   );
 }
 
-// Eigenes Handy für ein Kind: E-Mail festlegen, dann meldet sich das Kind damit an
+// Eigenes Handy für ein Kind: Eltern legen E-Mail und Passwort fest – ohne Bestätigungsmail
 function KinderKonten({ ctx }) {
   const kids = ctx.members.filter((m) => m.kid);
-  const [mail, setMail] = useState(() => Object.fromEntries(kids.map((k) => [k.id, k.email || ''])));
+  const [f, setF] = useState(() => Object.fromEntries(kids.map((k) => [k.id, { email: k.email || '', pw: '' }])));
   const [busy, setBusy] = useState(null);
+  const [zeigen, setZeigen] = useState(false);
+  const set = (id, p) => setF((x) => ({ ...x, [id]: { ...x[id], ...p } }));
   const speichern = async (k) => {
     setBusy(k.id);
-    const wert = (mail[k.id] || '').trim();
-    const { error } = await supabase.rpc('kind_konto', { kind: k.id, mail: wert || null });
+    const { email, pw } = f[k.id];
+    const { data, error } = await supabase.functions.invoke('kind-konto', { body: { kind: k.id, email: email.trim(), passwort: pw } });
     setBusy(null);
-    if (error) ctx.fail(error.message);
-    else { ctx.say(wert ? `${k.name} kann sich jetzt mit ${wert} anmelden` : `Konto von ${k.name} entfernt`); ctx.reloadMembers?.(); }
+    let msg = data?.error;
+    if (error) { try { msg = (await error.context.json()).error; } catch { msg = msg || 'Hat nicht geklappt.'; } }
+    if (msg) { ctx.fail(msg); return; }
+    set(k.id, { pw: '' });
+    ctx.say(`${k.name} kann sich jetzt mit ${email.trim()} und dem Passwort anmelden`);
   };
   return (
     <section className="card">
       <div className="card-title">Eigenes Handy für die Kinder</div>
-      <div className="sub">E-Mail eintragen, dann auf dem Handy des Kindes die App öffnen, „Konto anlegen“ mit genau dieser E-Mail und einem eigenen Passwort. Das Kind sieht nur seine eigene, schlanke App: Mein Tag, Packen, Wünsche, abends eine Erinnerung. Es darf abhaken und Wünsche schicken, aber nichts löschen und nichts von euch Eltern sehen oder ändern.</div>
+      <div className="sub">E-Mail und Passwort hier festlegen – keine Bestätigungsmail nötig. Dann auf dem Handy des Kindes die App öffnen und mit diesen Daten <b>anmelden</b>. Das Kind sieht nur seine eigene App: Mein Tag, Packen, Wünsche, abends eine Erinnerung. Es darf abhaken und Wünsche schicken, aber nichts löschen und nichts von euch Eltern sehen oder ändern.</div>
       {kids.map((k) => (
-        <div key={k.id} className="field">
-          <span>{k.name}{k.email ? ' · hat ein Konto' : ''}</span>
+        <div key={k.id} className="kd-konto">
+          <b>{k.name}{k.email ? <span className="small"> · hat ein Konto</span> : null}</b>
+          <input className="input" type="email" autoComplete="off" value={f[k.id]?.email || ''} onChange={(e) => set(k.id, { email: e.target.value })} placeholder={`E-Mail von ${k.name}`} aria-label={`E-Mail von ${k.name}`} />
           <div className="add-row">
-            <input className="input" type="email" autoComplete="off" value={mail[k.id] || ''} onChange={(e) => setMail({ ...mail, [k.id]: e.target.value })} placeholder={`E-Mail von ${k.name}`} />
-            <button className="btn" disabled={busy === k.id || (mail[k.id] || '') === (k.email || '')} onClick={() => speichern(k)} aria-label={`E-Mail von ${k.name} speichern`}><Icon name="check" /></button>
+            <input className="input" type={zeigen ? 'text' : 'password'} autoComplete="new-password" value={f[k.id]?.pw || ''} onChange={(e) => set(k.id, { pw: e.target.value })} placeholder={k.email ? 'Neues Passwort (mind. 8 Zeichen)' : 'Passwort (mind. 8 Zeichen)'} aria-label={`Passwort für ${k.name}`} />
+            <button className="btn" disabled={busy === k.id || !(f[k.id]?.email || '').includes('@') || (f[k.id]?.pw || '').length < 8} onClick={() => speichern(k)}>{busy === k.id ? '…' : k.email ? 'Ändern' : 'Anlegen'}</button>
           </div>
         </div>
       ))}
+      <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={zeigen} onChange={(e) => setZeigen(e.target.checked)} />Passwort beim Tippen zeigen</label>
     </section>
   );
 }
