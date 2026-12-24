@@ -56,6 +56,7 @@ const Zuhause = lazy(() => nachladen(() => import('./screens/Zuhause.jsx')));
 const IcsEinfuegen = lazy(() => nachladen(() => import('./screens/IcsEinfuegen.jsx')));
 const Suche = lazy(() => nachladen(() => import('./screens/Suche.jsx')));
 const Station = lazy(() => nachladen(() => import('./screens/station/Station.jsx')));
+const KinderApp = lazy(() => nachladen(() => import('./screens/kind/KinderApp.jsx')));
 const Laden = () => <div className="empty" style={{ padding: 24 }}>Lädt …</div>;
 
 // „Was ist neu?“ – einmal pro Version und Gerät, als eine Zeile (aufklappbar)
@@ -121,6 +122,8 @@ function Family({ session }) {
 
   if (!members.loaded || station === null) return null;
   const sorted = [...members.rows].sort((a, b) => a.sort - b.sort);
+  // Kind mit eigenem Konto (z. B. Emil auf seinem iPhone): eigene, schlanke App
+  if (me?.kid) return <Suspense fallback={<Laden />}><KinderApp me={me} members={sorted} /></Suspense>;
   if (station) return <Suspense fallback={<Laden />}><Station members={sorted} reloadMembers={members.reload} /></Suspense>;
   if (!me) {
     return (

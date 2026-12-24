@@ -1314,3 +1314,18 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .ek-zeile.im-korb::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; background: #86EFAC; animation: ek-lauf 4s linear forwards; border-radius: 2px; }
 .ek-zeile { position: relative; }
 @keyframes ek-lauf { from { width: 100%; } to { width: 0; } }
+/* Kinder-App (eigenes Handy) */
+.kind-app .tab.on { color: var(--teal); }
+.kind-app .tab.on svg { color: var(--teal); }
+.kind-app .btn:not(.ghost) { background: var(--teal); border-color: var(--teal); }
+.kind-app .check.on, .kind-app .row .check[data-on="true"] { background: var(--teal); border-color: var(--teal); }
+.kd-zeit { flex: 0 0 56px; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--ink2); }
+.kd-next { background: var(--kind-bg); border-color: transparent; display: flex; flex-direction: column; gap: 2px; }
+.kd-packkopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 6px; }
+.kd-packkopf .seg { width: auto; }
+.kd-hinweis { background: var(--warn-bg); color: #854D0E; border-radius: 10px; padding: 8px 10px; margin: 4px 0; font-weight: 600; font-size: 14px; }
+.kd-arten { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex-shrink: 0; }
+.kd-art { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); font: inherit; font-size: 13px; font-weight: 700; color: var(--ink2); }
+.kd-art.on { border-color: var(--teal); color: var(--teal); background: var(--kind-bg); }
+.kd-wunsch { display: flex; flex-direction: column; gap: 10px; }
+.kd-packkopf .seg button { flex: none; padding: 0 12px; white-space: nowrap; }

@@ -55,6 +55,7 @@ export default function Mehr({ ctx }) {
           <Icon name="chev" size={18} />
         </button>
       </section>
+      <KinderKonten ctx={ctx} />
       <section className="card">
         <div className="card-title">Familien-Station (iPad)</div>
         <div className="sub">Auf dem iPad diese Seite öffnen und mit <b>station.brandes@example.org</b> und dem Station-Passwort anmelden. Die Station darf eintragen und abhaken, aber nichts löschen und keine Termine ändern. Abmelden: lange auf die Uhr drücken.</div>
@@ -376,5 +377,35 @@ function Bereiche({ onBack }) {
         ))}
       </section>
     </>
+  );
+}
+
+// Eigenes Handy für ein Kind: E-Mail festlegen, dann meldet sich das Kind damit an
+function KinderKonten({ ctx }) {
+  const kids = ctx.members.filter((m) => m.kid);
+  const [mail, setMail] = useState(() => Object.fromEntries(kids.map((k) => [k.id, k.email || ''])));
+  const [busy, setBusy] = useState(null);
+  const speichern = async (k) => {
+    setBusy(k.id);
+    const wert = (mail[k.id] || '').trim();
+    const { error } = await supabase.rpc('kind_konto', { kind: k.id, mail: wert || null });
+    setBusy(null);
+    if (error) ctx.fail(error.message);
+    else { ctx.say(wert ? `${k.name} kann sich jetzt mit ${wert} anmelden` : `Konto von ${k.name} entfernt`); ctx.reloadMembers?.(); }
+  };
+  return (
+    <section className="card">
+      <div className="card-title">Eigenes Handy für die Kinder</div>
+      <div className="sub">E-Mail eintragen, dann auf dem Handy des Kindes die App öffnen, „Konto anlegen“ mit genau dieser E-Mail und einem eigenen Passwort. Das Kind sieht nur seine eigene, schlanke App: Mein Tag, Packen, Wünsche, abends eine Erinnerung. Es darf abhaken und Wünsche schicken, aber nichts löschen und nichts von euch Eltern sehen oder ändern.</div>
+      {kids.map((k) => (
+        <div key={k.id} className="field">
+          <span>{k.name}{k.email ? ' · hat ein Konto' : ''}</span>
+          <div className="add-row">
+            <input className="input" type="email" autoComplete="off" value={mail[k.id] || ''} onChange={(e) => setMail({ ...mail, [k.id]: e.target.value })} placeholder={`E-Mail von ${k.name}`} />
+            <button className="btn" disabled={busy === k.id || (mail[k.id] || '') === (k.email || '')} onClick={() => speichern(k)} aria-label={`E-Mail von ${k.name} speichern`}><Icon name="check" /></button>
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }

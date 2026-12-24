@@ -1,10 +1,11 @@
-// Mitteilungen (Web-Push) für Catrin und Dirk.
+// Mitteilungen (Web-Push) für Catrin und Dirk – und Kinder mit eigenem Konto (abends: was morgen ansteht).
 // art "zeitplan" (stündlich): 7 Uhr Tagesüberblick, 19 Uhr Ausblick auf morgen (Bremer Zeit).
 // art "vereinbaren" / "wunsch": sofort nach neuem Eintrag. art "test": Probe an die eigenen Geräte.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { expand, addDays, weekday, hm } from "./dates.js";
 import { muellStatus, BINS } from "./home.js";
+import { istSchultag } from "./schulfrei.js";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -104,6 +105,31 @@ async function zeitplan(db: any, force?: string) {
       if (!lines.length) continue;
       if (force || (await once(db, "abend", day, a.id))) out[a.id] = await send(db, a.id, "abend", { title: "Für morgen", body: lines.join("\n"), url: APP, tag: `abend-${day}` });
     }
+    // Kinder mit eigenem Konto (Handy): nur ihre eigenen Sachen für morgen
+    const mitKonto = kids.filter((k: any) => k.email);
+    if (mitKonto.length) {
+      const wd = weekday(tomorrow);
+      const schule = istSchultag(tomorrow);
+      const [{ data: rules }, { data: items }, { data: chores }] = await Promise.all([
+        db.from("pack_rules").select("*"), db.from("pack_items").select("*").eq("on_date", tomorrow), db.from("chores").select("*"),
+      ]);
+      for (const k of mitKonto) {
+        const lines: string[] = [];
+        for (const o of tom.filter((o: any) => (o.ev.who ?? []).includes(k.id) || (o.ev.who ?? []).includes("all"))) {
+          lines.push(o.ev.kind === "test" ? `✏️ Test: ${o.ev.title}` : `${o.ev.all_day ? (o.ev.kind === "geburtstag" ? "🎂" : "") : hm(o.ev.from_time)} ${o.ev.title}`.trim());
+        }
+        const pack = [
+          ...(schule ? (rules ?? []).filter((x: any) => x.kid === k.id && (x.weekdays ?? []).includes(wd)).map((x: any) => x.item) : []),
+          ...(items ?? []).filter((p: any) => p.kid === k.id && p.art === "mit").map((p: any) => p.text),
+        ];
+        if (pack.length) lines.push(`🎒 Einpacken: ${pack.join(", ")}`);
+        for (const p of (items ?? []).filter((p: any) => p.kid === k.id && p.art !== "mit")) lines.push(p.text);
+        const aemter = (chores ?? []).filter((c: any) => c.who === k.id && (c.weekdays ?? []).includes(wd)).map((c: any) => c.title);
+        if (aemter.length) lines.push(`🧹 Ämtchen: ${aemter.join(", ")}`);
+        if (!lines.length) continue;
+        if (force || (await once(db, "abend", day, k.id))) out[k.id] = await send(db, k.id, "abend", { title: schule ? `Morgen, ${k.name}` : `Morgen ist frei, ${k.name}`, body: lines.join("\n"), url: APP, tag: `abend-${day}` });
+      }
+    }
   }
   return { slot, gesendet: out };
 }
@@ -199,8 +225,11 @@ Deno.serve(async (req) => {
     // Probe und Vorschau: nur für angemeldete Familienmitglieder, an die eigenen Geräte
     const auth = req.headers.get("Authorization") ?? "";
     const user = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-    const { data: me } = await user.rpc("my_member");
+    const { data: eltern } = await user.rpc("my_member");
+    const { data: kind } = eltern ? { data: null } : await user.rpc("kind_member");
+    const me = eltern || kind;
     if (!me) return json({ error: "Nur für die Familie." }, 403);
+    if (kind && body.art !== "test") return json({ error: "Nur für Eltern." }, 403);
     if (body.art === "dienst-probe") return json(await (async () => { const r = await dienst(db, true, me); return { ok: true, ...r }; })());
     if (body.art === "test") {
       const n = await send(db, me, null, { title: "Familien-App", body: "Mitteilungen funktionieren auf diesem Gerät. 👍", url: APP, tag: "test" });
