@@ -177,6 +177,13 @@ function Packen({ ctx }) {
     ctx.data.urlaubPack.local((rows) => rows.map((x) => (x.id === i.id ? { ...x, ...patch } : x)));
     if (!await run(supabase.from('urlaub_pack').update(patch).eq('id', i.id), ctx.fail)) ctx.data.urlaubPack.reload();
   };
+  // Zähler wie bei den Eltern: Stück für Stück packen, bei voll → eingepackt
+  const zaehlen = async (i, d) => {
+    const g = Math.max(0, Math.min(i.menge, (i.gepackt || 0) + d));
+    const patch = { gepackt: g, status: g >= i.menge ? 'eingepackt' : i.status === 'eingepackt' ? 'einpacken' : i.status };
+    ctx.data.urlaubPack.local((rows) => rows.map((x) => (x.id === i.id ? { ...x, ...patch } : x)));
+    if (!await run(supabase.from('urlaub_pack').update(patch).eq('id', i.id), ctx.fail)) ctx.data.urlaubPack.reload();
+  };
   return (
     <>
       <section className="card tight">
@@ -211,10 +218,17 @@ function Packen({ ctx }) {
           <section key={r.id} className="card tight">
             <div className="h-label" style={{ padding: '12px 0 4px' }}><Icon name="suitcase" size={16} /> {r.name} · {fertig}/{liste.length}</div>
             {liste.sort((a, b) => (a.status === 'eingepackt') - (b.status === 'eingepackt') || a.sort - b.sort).map((i) => (
-              <button key={i.id} className="row" onClick={() => urlaubHaken(i)} aria-pressed={i.status === 'eingepackt'}>
-                <Check on={i.status === 'eingepackt'} />
-                <span className="row-main"><span className={`row-title${i.status === 'eingepackt' ? ' done' : ''}`}>{i.menge > 1 ? `${i.menge}× ` : ''}{i.text}</span>{i.status === 'besorgen' && <span className="small" style={{ color: 'var(--warn)' }}>muss noch besorgt werden</span>}</span>
-              </button>
+              <div key={i.id} className="row ur-zeile" style={{ padding: 0 }}>
+                <button className="row-check" onClick={() => urlaubHaken(i)} aria-pressed={i.status === 'eingepackt'} aria-label={`${i.text} ${i.status === 'eingepackt' ? 'wieder auspacken' : 'eingepackt'}`}><Check on={i.status === 'eingepackt'} /></button>
+                <span className="row-main"><span className={`row-title${i.status === 'eingepackt' ? ' done' : ''}`}>{i.text}</span>{i.status === 'besorgen' && <span className="small" style={{ color: 'var(--warn)' }}>muss noch besorgt werden</span>}</span>
+                {i.menge > 1 && (
+                  <span className={`ur-zaehler${i.gepackt >= i.menge ? ' voll' : i.gepackt > 0 ? ' teil' : ''}`}>
+                    <button type="button" aria-label={`${i.text}: eins weniger gepackt`} disabled={!i.gepackt} onClick={() => zaehlen(i, -1)}>−</button>
+                    <span className="ur-zahl" aria-label={`${i.gepackt || 0} von ${i.menge} gepackt`}>{i.gepackt || 0}/{i.menge}</span>
+                    <button type="button" aria-label={`${i.text}: eins mehr gepackt`} disabled={i.gepackt >= i.menge} onClick={() => zaehlen(i, 1)}>+</button>
+                  </span>
+                )}
+              </div>
             ))}
           </section>
         );
