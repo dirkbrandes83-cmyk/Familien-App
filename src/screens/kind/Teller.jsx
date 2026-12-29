@@ -48,16 +48,18 @@ export default function Teller({ ctx }) {
   const frei = useTable('teller_freigabe', (r) => r.member_id);
   const [ansicht, setAnsicht] = useState('heute');
   const [eintragen, setEintragen] = useState(false);
+  const [schritt, setSchrittRoh] = useState(() => { try { return localStorage.getItem('teller-schritt') === '0.5' ? 0.5 : 1; } catch { return 1; } });
+  const setSchritt = (x) => { setSchrittRoh(x); try { localStorage.setItem('teller-schritt', String(x)); } catch { /* egal */ } };
   const rows = tab.rows.filter((r) => r.member_id === me.id);
   const n = summen(rows, day);
   const gesamt = bausteine(n);
 
   const plus = async (id) => {
-    const neu = await run(supabase.from('teller').insert({ member_id: me.id, datum: day, gruppe: id, menge: 1, mahlzeit: mahlzeitJetzt() }).select('id'), ctx.fail);
+    const neu = await run(supabase.from('teller').insert({ member_id: me.id, datum: day, gruppe: id, menge: schritt, mahlzeit: mahlzeitJetzt() }).select('id'), ctx.fail);
     if (!neu) return;
     tab.reload();
-    const voll = (n[id] || 0) + 1 === GRUPPE[id].ziel && id !== 'extras';
-    ctx.sagMitUndo(voll ? `${GRUPPE[id].name} ist voll!` : `+1 ${GRUPPE[id].name}`, () => weg(neu.map((r) => r.id)));
+    const voll = (n[id] || 0) < GRUPPE[id].ziel && (n[id] || 0) + schritt >= GRUPPE[id].ziel && id !== 'extras';
+    ctx.sagMitUndo(voll ? `${GRUPPE[id].name} ist voll!` : `+${zahl(schritt)} ${GRUPPE[id].name}`, () => weg(neu.map((r) => r.id)));
   };
   const weg = async (ids) => {
     const ok = await run(supabase.from('teller').delete().in('id', ids), ctx.fail);
@@ -89,14 +91,20 @@ export default function Teller({ ctx }) {
         <Pyramide n={n} />
         <div className="tl-stand"><b>{zahl(gesamt)} von {ZIEL_GESAMT} Bausteinen</b><span>{lob(gesamt)}</span></div>
       </section>
-      <div className="h-label tl-label">Tippen = eine Hand voll</div>
+      <div className="tl-schritt">
+        <span className="h-label">Tippen =</span>
+        <div className="seg" role="group" aria-label="Wie viel zählt ein Tipp?">
+          <button className={schritt === 1 ? 'on' : ''} aria-pressed={schritt === 1} onClick={() => setSchritt(1)}>1 Hand</button>
+          <button className={schritt === 0.5 ? 'on' : ''} aria-pressed={schritt === 0.5} onClick={() => setSchritt(0.5)}>½ Hand</button>
+        </div>
+      </div>
       <div className="tl-raster">
         {GRUPPEN.map((g) => {
           const k = n[g.id] || 0;
           const voll = k >= g.ziel;
           const stand = g.id === 'extras' ? (k === 0 ? '1 ist eingeplant' : k <= 1 ? 'Genossen ✓' : `${zahl(k)} heute`) : `${zahl(k)} von ${g.ziel}${voll ? ' ✓' : ''}`;
           return (
-            <button key={g.id} className="tl-gruppe" style={{ borderColor: voll ? g.col : undefined, background: voll ? g.hell : undefined }} onClick={() => plus(g.id)} aria-label={`${g.name}: eine Portion dazu. Bisher ${zahl(k)} von ${g.ziel}.`}>
+            <button key={g.id} className="tl-gruppe" style={{ borderColor: voll ? g.col : undefined, background: voll ? g.hell : undefined }} onClick={() => plus(g.id)} aria-label={`${g.name}: ${schritt === 1 ? 'eine' : 'eine halbe'} Portion dazu. Bisher ${zahl(k)} von ${g.ziel}.`}>
               <span className="tl-ic" style={{ background: g.col }}><GIcon g={g} /></span>
               <span className="tl-txt"><b>{g.name}</b><span>{stand}</span></span>
             </button>

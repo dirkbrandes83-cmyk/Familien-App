@@ -1389,3 +1389,6 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .tl-switch.an { background: #15803D; }
 .tl-switch.an span { left: 23px; }
 .tl-eltern { display: flex; align-items: center; gap: 14px; }
+.tl-schritt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 4px 8px; }
+.tl-schritt .h-label { padding: 0; }
+.tl-schritt .seg { width: 190px; }
