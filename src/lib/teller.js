@@ -31,6 +31,7 @@ export const KLASSIKER = [
   { name: 'Nudeln Bolognese', m: { getreide: 2, fleisch: 1, gemuese: 1 } },
   { name: 'Brötchen', m: { getreide: 1 } },
   { name: 'Brötchen mit Butter & Käse', m: { getreide: 1, fett: 0.5, milch: 1 } },
+  { name: 'Brötchen mit Honig & Butter', m: { getreide: 1, fett: 0.5, extras: 0.5 } },
   { name: 'Hühnersuppe', m: { gemuese: 1, getreide: 1, fleisch: 0.5 } },
   { name: 'Brotdose mit Rohkost', m: { getreide: 1, gemuese: 1, fett: 0.5 } },
   { name: 'Joghurt mit Obst', m: { milch: 1, gemuese: 1 } },
