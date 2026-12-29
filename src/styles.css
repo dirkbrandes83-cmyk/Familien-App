@@ -1332,3 +1332,60 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .kd-konto { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line2); flex-shrink: 0; }
 .kd-konto .add-row .btn { width: auto; padding: 0 14px; }
 .kd-neu { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; }
+
+/* Kinder-App: Mein Teller (Ernährungspyramide) */
+.tl-kopf .seg { width: 100%; }
+.tl-karte { align-items: center; padding: 18px 12px 14px; }
+.tl-pyr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tl-reihe { display: flex; gap: 5px; justify-content: center; }
+.tl-stein { width: 40px; height: 30px; box-sizing: border-box; border-radius: 8px; border: 2px solid; transition: background .25s; }
+.tl-pyr.klein { gap: 2px; }
+.tl-pyr.klein .tl-reihe { gap: 2px; }
+.tl-pyr.klein .tl-stein { width: 16px; height: 12px; border-radius: 3px; border-width: 1.5px; }
+.tl-stand { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 8px; text-align: center; }
+.tl-stand b { font-size: 20px; }
+.tl-stand span { font-size: 14px; color: var(--muted); }
+.tl-label { padding: 14px 4px 6px; }
+.tl-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tl-gruppe { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); text-align: left; color: var(--ink); font: inherit; }
+.tl-gruppe:active { transform: scale(.98); }
+.tl-mahl { justify-content: center; background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 800; font-size: 14px; gap: 6px; }
+.tl-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.tl-ic.gross { width: 52px; height: 52px; border-radius: 14px; }
+.tl-txt { display: flex; flex-direction: column; min-width: 0; }
+.tl-txt b { font-size: 14px; line-height: 1.2; }
+.tl-txt span { font-size: 13px; color: var(--ink2); }
+.tl-tipp { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #ECFDF5; border: 1px solid #A7F3D0; color: #064E3B; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.tl-tipp > svg { flex: none; color: #047857; margin-top: 1px; }
+.tl-tipp.spalte { flex-direction: column; margin-top: 0; }
+.tl-gruen { background: #047857; }
+.tl-eintrag { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tl-m { flex: 0 0 78px; font-weight: 700; font-size: 14px; }
+.tl-punkte { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tl-pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.tl-eintrag .icon-btn { width: 36px; height: 36px; border: 0; background: transparent; }
+.tl-chips { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tl-chips .chip { min-height: 40px; }
+.tl-klassiker { flex-shrink: 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin: 0 -4px; }
+.tl-kl { flex: none; width: 140px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); text-align: left; font: inherit; color: var(--ink); }
+.tl-kl b { font-size: 14px; }
+.tl-dots { display: flex; gap: 4px; }
+.tl-dots i, .tl-step > i { width: 14px; height: 14px; border-radius: 4px; display: block; flex: none; }
+.tl-stepper-liste { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+.tl-step { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 6px 4px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.tl-sname { flex: 1; font-size: 15px; font-weight: 600; min-width: 0; }
+.tl-pm { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); font: inherit; font-size: 20px; font-weight: 700; color: var(--ink2); }
+.tl-pm:disabled { opacity: .4; }
+.tl-wert { min-width: 30px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tl-zurueck { display: flex; align-items: center; gap: 10px; }
+.tl-zurueck h2 { margin: 0; font-size: 22px; }
+.tl-woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 14px 8px; }
+.tl-tag { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tl-tag .heute { color: var(--teal); font-weight: 800; }
+.tl-gut { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
+.tl-gut .tl-txt b { font-size: 15px; }
+.tl-switch { flex: none; width: 52px; height: 32px; border-radius: 16px; border: 0; background: var(--border); position: relative; transition: background .2s; }
+.tl-switch span { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
+.tl-switch.an { background: #15803D; }
+.tl-switch.an span { left: 23px; }
+.tl-eltern { display: flex; align-items: center; gap: 14px; }

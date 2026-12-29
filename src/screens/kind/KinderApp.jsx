@@ -1,6 +1,6 @@
 // Eigene Handy-App für ein Kind mit eigenem Konto (zuerst: Emil).
 // Rechte wie die Station: lesen, abhaken, Wünsche eintragen – nichts löschen, keine Elterndaten ändern.
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { supabase, run, useTable, useHomeTables, learnedSections } from '../../data.js';
 import { Icon, Check, Toast, Sheet } from '../../ui.jsx';
 import { addDays, expand, hm, longLabel, shortLabel, today, titelAm } from '../../lib/dates.js';
@@ -13,7 +13,8 @@ import { togglePack } from '../station/teile.jsx';
 import { fuerKind } from '../station/Kind.jsx';
 import { pushEinschalten, supported, standalone } from '../Mitteilungen.jsx';
 
-const TABS = [['tag', 'Mein Tag', 'sun'], ['packen', 'Packen', 'bag'], ['wuensche', 'Wünsche', 'heart'], ['ich', 'Ich', 'menu']];
+const Teller = lazy(() => import('./Teller.jsx'));
+const TABS = [['tag', 'Mein Tag', 'sun'], ['packen', 'Packen', 'bag'], ['teller', 'Teller', 'pyramid'], ['wuensche', 'Wünsche', 'heart'], ['ich', 'Ich', 'menu']];
 
 export default function KinderApp({ me, members }) {
   const [tab, setTab] = useState(() => { try { return sessionStorage.getItem('kind-tab') || 'tag'; } catch { return 'tag'; } });
@@ -37,7 +38,7 @@ export default function KinderApp({ me, members }) {
   // Kleine Feier beim letzten Haken (kommt aus den Station-Bausteinen)
   useEffect(() => { const f = (e) => say(`🎉 ${e.detail}`); window.addEventListener('feiern', f); return () => window.removeEventListener('feiern', f); }, [say]);
 
-  const titel = { tag: `Hi ${me.name}`, packen: 'Packen', wuensche: 'Wünsche', ich: me.name }[tab];
+  const titel = { tag: `Hi ${me.name}`, packen: 'Packen', teller: 'Mein Teller', wuensche: 'Wünsche', ich: me.name }[tab];
   return (
     <div className="app kind-app" style={{ '--teal': me.color, '--kind-bg': me.bg }}>
       <header className="head">
@@ -49,6 +50,7 @@ export default function KinderApp({ me, members }) {
       <main className="main">
         {tab === 'tag' && <MeinTag ctx={ctx} />}
         {tab === 'packen' && <Packen ctx={ctx} />}
+        {tab === 'teller' && <Suspense fallback={<div className="sub">Lädt …</div>}><Teller ctx={ctx} /></Suspense>}
         {tab === 'wuensche' && <Wuensche ctx={ctx} />}
         {tab === 'ich' && <Ich ctx={ctx} />}
       </main>
@@ -309,7 +311,7 @@ function Ich({ ctx }) {
       </section>
       <section className="card">
         <div className="card-title">Was du hier darfst</div>
-        <div className="sub">Abhaken, packen und Wünsche schicken. Termine und Listen ändern Mama und Papa.</div>
+        <div className="sub">Abhaken, packen, eigene Termine eintragen, deinen Teller führen und Wünsche schicken. Deinen Teller siehst nur du – außer du teilst ihn.</div>
       </section>
       <button className="btn ghost" onClick={() => { if (window.confirm('Abmelden?')) supabase.auth.signOut(); }}>Abmelden</button>
     </>

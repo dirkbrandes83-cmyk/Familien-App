@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { supabase, run } from '../data.js';
+import { supabase, run, useTable } from '../data.js';
 import { Icon, ChipPick, Check } from '../ui.jsx';
 import { parseIcs, isCurrent } from '../lib/ics.js';
-import { shortLabel, hm } from '../lib/dates.js';
+import { shortLabel, hm, today } from '../lib/dates.js';
+import { Pyramide } from './kind/Teller.jsx';
+import { summen, bausteine, zahl, ZIEL_GESAMT } from '../lib/teller.js';
 import Mitteilungen from './Mitteilungen.jsx';
 import { FarbWahl, ABO_FARBEN, ausgeblendet, setzeAusgeblendet, BEREICHE_WAHL } from './common.jsx';
 import Widget from './Widget.jsx';
@@ -413,6 +415,25 @@ function KinderKonten({ ctx }) {
         </div>
       ))}
       <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={zeigen} onChange={(e) => setZeigen(e.target.checked)} />Passwort beim Tippen zeigen</label>
+      <TellerGeteilt kids={kids} />
     </section>
   );
+}
+
+// „Mein Teller“ der Kinder – nur sichtbar, wenn das Kind ihn teilt (RLS)
+function TellerGeteilt({ kids }) {
+  const frei = useTable('teller_freigabe', (r) => r.member_id);
+  const teller = useTable('teller');
+  const geteilt = kids.filter((k) => frei.rows.some((r) => r.member_id === k.id && r.teilen));
+  if (!geteilt.length) return null;
+  const tag = today();
+  return geteilt.map((k) => {
+    const n = summen(teller.rows.filter((r) => r.member_id === k.id), tag);
+    return (
+      <div key={k.id} className="kd-konto tl-eltern">
+        <Pyramide n={n} klein />
+        <span><b>Teller von {k.name} heute</b><br /><span className="small">{zahl(bausteine(n))} von {ZIEL_GESAMT} Bausteinen · {k.name} teilt ihn mit euch</span></span>
+      </div>
+    );
+  });
 }
