@@ -53,12 +53,21 @@ export default function Teller({ ctx }) {
   const gesamt = bausteine(n);
 
   const plus = async (id) => {
-    const ok = await run(supabase.from('teller').insert({ member_id: me.id, datum: day, gruppe: id, menge: 1, mahlzeit: mahlzeitJetzt() }), ctx.fail);
-    if (ok) { tab.reload(); if ((n[id] || 0) + 1 === GRUPPE[id].ziel && id !== 'extras') ctx.say(`${GRUPPE[id].name} ist voll!`); }
+    const neu = await run(supabase.from('teller').insert({ member_id: me.id, datum: day, gruppe: id, menge: 1, mahlzeit: mahlzeitJetzt() }).select('id'), ctx.fail);
+    if (!neu) return;
+    tab.reload();
+    const voll = (n[id] || 0) + 1 === GRUPPE[id].ziel && id !== 'extras';
+    ctx.sagMitUndo(voll ? `${GRUPPE[id].name} ist voll!` : `+1 ${GRUPPE[id].name}`, () => weg(neu.map((r) => r.id)));
   };
   const weg = async (ids) => {
     const ok = await run(supabase.from('teller').delete().in('id', ids), ctx.fail);
     if (ok) tab.reload();
+  };
+
+  const loeschen = async (m, rs) => {
+    await weg(rs.map((r) => r.id));
+    const kopie = rs.map(({ member_id, datum, mahlzeit, gruppe, menge }) => ({ member_id, datum, mahlzeit, gruppe, menge }));
+    ctx.sagMitUndo(`${m} gelöscht`, async () => { if (await run(supabase.from('teller').insert(kopie), ctx.fail)) tab.reload(); });
   };
 
   if (ansicht === 'woche') return <Woche ctx={ctx} rows={rows} frei={frei} zurueck={() => setAnsicht('heute')} />;
@@ -108,13 +117,13 @@ export default function Teller({ ctx }) {
                 <span className="tl-punkte">
                   {Object.entries(je).map(([id, x]) => <span key={id} className="tl-pill" style={{ background: GRUPPE[id].hell, color: GRUPPE[id].col }}>{zahl(x)} {GRUPPE[id].kurz}</span>)}
                 </span>
-                <button className="icon-btn" aria-label={`${m} löschen`} onClick={() => { if (window.confirm(`${m} wieder löschen?`)) weg(rs.map((r) => r.id)); }}><Icon name="x" size={18} /></button>
+                <button className="icon-btn" aria-label={`${m} löschen`} onClick={() => loeschen(m, rs)}><Icon name="x" size={18} /></button>
               </div>
             );
           })}
         </section>
       )}
-      {eintragen && <Eintragen ctx={ctx} onClose={() => setEintragen(false)} fertig={() => { tab.reload(); setEintragen(false); }} />}
+      {eintragen && <Eintragen ctx={ctx} onClose={() => setEintragen(false)} fertig={(ids, mahl) => { tab.reload(); setEintragen(false); ctx.sagMitUndo(`${mahl} eingetragen`, () => weg(ids)); }} />}
     </>
   );
 }
@@ -129,14 +138,14 @@ function Eintragen({ ctx, onClose, fertig }) {
     const zeilen = Object.entries(m).filter(([, x]) => x > 0).map(([gruppe, menge]) => ({ member_id: ctx.me.id, datum: ctx.day, mahlzeit: mahl, gruppe, menge }));
     if (!zeilen.length) return;
     setBusy(true);
-    const ok = await run(supabase.from('teller').insert(zeilen), ctx.fail);
+    const neu = await run(supabase.from('teller').insert(zeilen).select('id'), ctx.fail);
     setBusy(false);
-    if (ok) { ctx.say(`${mahl} eingetragen`); fertig(); }
+    if (neu) fertig(neu.map((r) => r.id), mahl);
   };
   return (
     <Sheet title="Was gab’s?" onClose={onClose} actions={
       <>
-        <button className="btn" disabled={!summe || busy} onClick={speichern}>{summe ? `${zahl(summe)} Bausteine eintragen · ${mahl}` : 'Erst etwas auswählen'}</button>
+        <button className="btn" disabled={!summe || busy} onClick={speichern}>{summe ? `${zahl(summe)} ${summe === 1 ? "Baustein" : "Bausteine"} eintragen · ${mahl}` : 'Erst etwas auswählen'}</button>
         <div className="small" style={{ textAlign: 'center' }}>Halbe Hände gehen auch: einfach noch mal auf + tippen.</div>
       </>
     }>

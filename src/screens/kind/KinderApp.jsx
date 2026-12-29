@@ -31,8 +31,9 @@ export default function KinderApp({ me, members }) {
     ...useHomeTables(),
   };
   const say = useCallback((text) => setToast({ text, k: Math.random() }), []);
+  const sagMitUndo = useCallback((text, undo) => setToast({ text, undo, k: Math.random() }), []);
   const fail = useCallback((m) => setToast({ text: `Nicht gespeichert: ${m}` }), []);
-  const ctx = { me, members, kids: members.filter((m) => m.kid), data, day, say, fail, member: (id) => members.find((m) => m.id === id) };
+  const ctx = { me, members, kids: members.filter((m) => m.kid), data, day, say, sagMitUndo, fail, member: (id) => members.find((m) => m.id === id) };
   useEffect(() => { const t = setInterval(() => setDay(today()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => { try { sessionStorage.setItem('kind-tab', tab); } catch { /* egal */ } }, [tab]);
   // Kleine Feier beim letzten Haken (kommt aus den Station-Bausteinen)
